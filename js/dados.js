@@ -39,6 +39,7 @@ const upgrades = [
 
 const personagens = [
   // ---- Tier 4 -> comum ----
+  { id: "nekomata", nome: "Nekomata",  dano: 0.1, speed: 2,  img: "", raridade: "comum" },
   { id: "billy", nome: "Billy", dano: 1, speed: 500, img: "", raridade: "comum" },
 
   // ---- Tier 3 -> raro ----
@@ -67,7 +68,6 @@ const personagens = [
   { id: "nicole",   nome: "Nicole",    dano: 15, speed: 1500, img: "", raridade: "lendario" },
   { id: "harumasa", nome: "Harumasa",  dano: 15, speed: 700,  img: "", raridade: "lendario" },
   { id: "lycaon",   nome: "Lycaon",    dano: 15, speed: 1000, img: "", raridade: "lendario" },
-  { id: "nekomata", nome: "Nekomata",  dano: 15, speed: 700,  img: "", raridade: "lendario" },
   { id: "pulchra",  nome: "Pulchra",   dano: 15, speed: 1000, img: "", raridade: "lendario" },
   { id: "soukaku",  nome: "Soukaku",   dano: 15, speed: 1500, img: "", raridade: "lendario" },
   { id: "panyinhu", nome: "Pan Yinhu", dano: 15, speed: 1500, img: "", raridade: "lendario" },
@@ -96,7 +96,7 @@ const personagens = [
   { id: "hugo",           nome: "Hugo",            dano: 30, speed: 700,  img: "", raridade: "mitico" },
 
   // ---- Tier 0 -> secreto ----
-  { id: "remielle",    nome: "Remielle",     dano: 60, speed: 700,  img: "", raridade: "secreto" },
+  { id: "remielle",    nome: "Remielle",     dano: 150, speed: 2000,  img: "", raridade: "secreto" },
   { id: "yeshunguang", nome: "Ye Shunguang", dano: 60, speed: 700,  img: "", raridade: "secreto" },
   { id: "yixuan",      nome: "Yixuan",       dano: 60, speed: 700,  img: "", raridade: "secreto" },
   { id: "miyabi",      nome: "Miyabi",       dano: 60, speed: 700,  img: "", raridade: "secreto" },
@@ -105,7 +105,7 @@ const personagens = [
   { id: "sunna",       nome: "Sunna",        dano: 60, speed: 1500, img: "", raridade: "secreto" },
   { id: "lucia",       nome: "Lucia",        dano: 60, speed: 1500, img: "", raridade: "secreto" },
   { id: "astra",       nome: "Astra",        dano: 60, speed: 1500, img: "", raridade: "secreto" },
-  { id: "dialyn",      nome: "Dialyn",       dano: 60, speed: 1000, img: "", raridade: "secreto" },
+  { id: "dialyn",      nome: "Dialyn",       dano: 67, speed: 1067, img: "", raridade: "secreto" },
   { id: "norma",       nome: "Norma",        dano: 60, speed: 1000, img: "", raridade: "secreto" },
   { id: "nangongyu",   nome: "Nangong Yu",   dano: 60, speed: 1000, img: "", raridade: "secreto" },
   { id: "velina",      nome: "Velina",       dano: 60, speed: 700,  img: "", raridade: "secreto" },
