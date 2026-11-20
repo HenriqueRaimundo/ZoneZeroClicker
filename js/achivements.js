@@ -96,4 +96,4 @@ function verificarConquistas() {
 }
 
 // 1 vez por segundo chega, assim nao e preciso chamar a todo o momento (e evita problemas de performance se houver muitas conquistas)
-setInterval(verificarConquistas, 1000);
+setInterval(() => verificarConquistas(), 1000);
