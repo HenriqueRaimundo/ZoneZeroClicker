@@ -2,10 +2,13 @@
 // carrega depois de loja.js e gabling.js e redefine algumas funcoes deles
 // (as versoes antigas ficam la, mas deixam de ser usadas)
 
-// ----- nomes das moedas -----
+// ================= nomes das moedas =================
+
 // so muda o texto que aparece, os nomes internos (state.dinheiro, state.premium) ficam iguais
 const NOME_DINHEIRO = "polys";
 const NOME_PREMIUM = "monos";
+
+// troca as palavras antigas pelas novas num texto qualquer
 const renomear = texto => String(texto)
   .replace(/\bdinheiros?\b/gi, NOME_DINHEIRO)
   .replace(/\bpremium\b/gi, NOME_PREMIUM);
@@ -18,23 +21,27 @@ window.flutuante = (texto, x, y, cor) => flutuanteBase(renomear(texto), x, y, co
 abas[1] = "Banner personagens";
 abas[2] = "Banner bangboos";
 
-// ----- notificacoes -----
+// ================= notificacoes =================
+
+// caixa no canto do ecra que fica 3 segundos e desaparece (varias empilham-se)
 function notificar(titulo, texto = "") {
   const caixa = document.createElement("div");
   caixa.className = "notificacao";
   caixa.innerHTML = "<b>" + renomear(titulo) + "</b><span>" + renomear(texto) + "</span>";
   porId("notificacoes").appendChild(caixa);
-  setTimeout(() => caixa.classList.add("sai"), 3000);
-  setTimeout(() => caixa.remove(), 3400);
+  setTimeout(() => caixa.classList.add("sai"), 3000); // comeca a desvanecer
+  setTimeout(() => caixa.remove(), 3400);             // sai de vez
 }
 
-// ----- upgrades em grid (2 por linha) -----
+// ================= upgrades em grid (2 por linha) =================
+
+// cria um cartao de upgrade: nome, descricao, preco e barra de progresso para o conseguir comprar
 function cartaoUpgrade(grade, id, titulo, desc, custoNum, noMax, aoComprar) {
   const b = document.createElement("button");
   b.className = "cartao";
   b.id = id;
-  b.dataset.custo = custoNum;
-  b.dataset.max = noMax ? "1" : "";
+  b.dataset.custo = custoNum;       // guardado aqui para o atualizarLoja ler sem recalcular
+  b.dataset.max = noMax ? "1" : ""; // "1" se ja chegou ao nivel maximo
   b.innerHTML = "<strong>" + renomear(titulo) + "</strong><small>" + renomear(desc) + "</small>" +
     "<span class='preco'>" + (noMax ? "max" : formatarNumero(custoNum)) + "</span>" +
     "<div class='barra'><div></div></div>";
@@ -42,14 +49,16 @@ function cartaoUpgrade(grade, id, titulo, desc, custoNum, noMax, aoComprar) {
   grade.appendChild(b);
 }
 
+// redesenha a loja de upgrades (so quando se compra algo, os botoes sao atualizados em atualizarLoja)
 function desenharLoja() {
   const loja = porId("loja");
-  const scroll = loja.scrollTop;
+  const scroll = loja.scrollTop; // guarda o scroll para nao saltar para o topo ao comprar
   loja.innerHTML = "";
   const grade = document.createElement("div");
   grade.className = "grade g2";
   loja.appendChild(grade);
 
+  // enquanto o idle nao for comprado, aparece este cartao
   if (!state.idleDesbloqueado) {
     cartaoUpgrade(grade, "up-desbloqueio", "comprar idle", "desbloqueia a parte da esquerda", CUSTO_IDLE, false, () => {
       if (state.dinheiro < CUSTO_IDLE) return;
@@ -62,6 +71,7 @@ function desenharLoja() {
   }
 
   upgrades.forEach(upgrade => {
+    // os upgrades de idle so aparecem depois de comprar o idle
     if (upgrade.idle && !state.idleDesbloqueado) return;
     const noMax = upgrade.max && nivel(upgrade) >= upgrade.max;
     const titulo = upgrade.nome + " (" + nivel(upgrade) + (upgrade.max ? "/" + upgrade.max : "") + ")";
@@ -69,7 +79,7 @@ function desenharLoja() {
       if (noMax || state.dinheiro < custo(upgrade)) return;
       state.dinheiro -= custo(upgrade);
       state.comprados[upgrade.id] = nivel(upgrade) + 1;
-      upgrade.efeito(state);
+      upgrade.efeito(state); // aplica o efeito do upgrade ao estado
       atualizarIdle();
       desenharLoja();
     });
@@ -79,7 +89,7 @@ function desenharLoja() {
   atualizarLoja();
 }
 
-// chamado em cada frame: atualiza a barra e o disabled sem redesenhar
+// chamado em cada frame: atualiza a barra e o disabled sem redesenhar (senao os cliques falhavam)
 function atualizarLoja() {
   if (abaAtual !== 0) return;
   porId("loja").querySelectorAll(".cartao").forEach(b => {
@@ -90,14 +100,16 @@ function atualizarLoja() {
   });
 }
 
-// ----- gambles -----
-// chances em %, da mais rara para a mais comum (tem de somar 100)
+// ================= gambles =================
+
+// chances dos bangboos em %, da mais rara para a mais comum (tem de somar 100)
 const TAB_BANGBOO = [["lendario", 1], ["epico", 9], ["raro", 40], ["comum", 50]];
 
+// sorteia um item da lista pela tabela de chances acima
 function sortear(lista, tabela) {
   const r = Math.random() * 100;
   let acumulado = 0;
-  let raridade = tabela[tabela.length - 1][0];
+  let raridade = tabela[tabela.length - 1][0]; // se algo falhar, fica a mais comum
   for (const [nome, chance] of tabela) {
     acumulado += chance;
     if (r < acumulado) { raridade = nome; break; }
@@ -111,6 +123,7 @@ function sortear(lista, tabela) {
 // (0.9 = cada um tem 90% da chance do anterior. mais perto de 1 = menos diferenca entre eles)
 const RARIDADE_DECAI = 0.9;
 
+// sorteia pela posicao na lista (o 1o tem mais chance, o ultimo menos)
 function sortearPorPosicao(lista) {
   const pesos = lista.map((_, i) => Math.pow(RARIDADE_DECAI, i));
   let r = Math.random() * pesos.reduce((a, b) => a + b, 0);
@@ -138,12 +151,15 @@ function rollBangboo() {
   return { item, repetido };
 }
 
-// ----- banner + index (serve para personagens e bangboos) -----
+// ================= banner + index (serve para personagens e bangboos) =================
+
+// cfg diz o que muda entre os dois: que lista, como fazer o roll, como equipar, que buffs mostrar
 function desenharIndex(cfg) {
   const loja = porId("loja");
   const scroll = loja.scrollTop;
   loja.innerHTML = "";
 
+  // parte de cima: titulo, subtexto e botao de gamble
   const banner = document.createElement("div");
   banner.className = "banner";
   banner.innerHTML = "<h2>Banner</h2><p>Try your luck :)</p>";
@@ -158,12 +174,12 @@ function desenharIndex(cfg) {
     state.premium -= CUSTO_GAMBLE;
     const r = cfg.roll();
     if (r) notificar(r.repetido ? "Repetido" : cfg.novo, r.item.nome + " (" + r.item.raridade + ")");
-    desenharIndex(cfg);
+    desenharIndex(cfg); // redesenha para o novo aparecer a cores
   };
   banner.appendChild(gamble);
   loja.appendChild(banner);
 
-  // todos aparecem; os que nao tens ficam a cinzento e sem nome
+  // lista (index): todos aparecem, os que nao tens ficam a cinzento e sem nome
   const grade = document.createElement("div");
   grade.className = "grade g3";
   cfg.lista.forEach(item => {
@@ -171,13 +187,14 @@ function desenharIndex(cfg) {
     const b = document.createElement("button");
     b.className = "cartao3" + (tem ? "" : " bloqueado") + (cfg.atual() === item.id ? " equipado" : "");
     b.disabled = !tem;
+    // enquanto nao houver imagem, mostra um quadrado cinzento
     const imagem = tem && item.img ? "<img src='" + item.img + "' alt=''>" : "<div class='img'></div>";
     b.innerHTML = "<strong class='nome'>" + (tem ? item.nome : "???") + "</strong>" + imagem +
       "<small class='buffs'>" + (tem ? cfg.buffs(item) : "???") + "</small>";
     b.onclick = () => {
       cfg.equipar(item.id);
       idleDamageEnemies(); // reinicia o ataque automatico com os valores novos
-      desenharIndex(cfg);
+      desenharIndex(cfg);  // redesenha para mostrar quem esta equipado
     };
     grade.appendChild(b);
   });
@@ -185,6 +202,7 @@ function desenharIndex(cfg) {
   loja.scrollTop = scroll;
 }
 
+// transforma os stats de um bangboo em texto, so mostra os que ele tem
 const buffsBangboo = b => [
   b.dano && "+" + Math.round(b.dano * 100) + "% dano",
   b.crit && "+" + Math.round(b.crit * 100) + "% crit",
@@ -193,12 +211,15 @@ const buffsBangboo = b => [
   b.dropPremium && "+" + Math.round(b.dropPremium * 100) + "% drop",
 ].filter(Boolean).join("<br>");
 
+// configuracao dos personagens para o desenharIndex
 const cfgPers = {
   classe: "personagemGablingButton", novo: "Novo personagem!", roll: () => rollPers(),
   lista: personagens, desbloqueado: id => estaDesbloqueadoPers(id),
   atual: () => state.personagemAtual, equipar: id => setPersonagemAtual(id),
   buffs: p => "dano " + p.dano + "<br>ataque " + p.speed / 1000 + "s",
 };
+
+// configuracao dos bangboos para o desenharIndex
 const cfgBangboo = {
   classe: "bangbooGablingButton", novo: "Novo bangboo!", roll: () => rollBangboo(),
   lista: bangboos, desbloqueado: id => estaDesbloqueadoBangboo(id),
@@ -206,11 +227,14 @@ const cfgBangboo = {
   buffs: buffsBangboo,
 };
 
+// os nomes das funcoes sao os que o loja.js ja chama nos separadores
 function desenharPers() { desenharIndex(cfgPers); }
 function desenharBangboos() { desenharIndex(cfgBangboo); }
 
-// ----- conquistas com barra de progresso -----
-// os ids dos escaloes sao "base_valor" (ex: cliques_1000), por isso o alvo sai do proprio id
+// ================= conquistas com barra de progresso =================
+
+// o que cada escalao mede. os ids dos escaloes sao "base_valor" (ex: cliques_1000),
+// por isso o alvo sai do proprio id e aqui so diz de onde vem o valor atual
 const medidas = {
   cliques: () => state.stats.cliques,
   mortes: () => state.stats.inimigos,
@@ -218,46 +242,73 @@ const medidas = {
   vida: () => state.stats.maiorVida,
   dinheiro: () => state.dinheiro,
   idleDps: () => idlePorSegundo(),
-  offline: () => state.stats.maxOffline / 3600,
-  sessao: () => (Date.now() - inicioSessao) / 3600000,
+  offline: () => state.stats.maxOffline / 3600, // em horas
+  sessao: () => (Date.now() - inicioSessao) / 3600000, // em horas
   upgMesmo: () => Math.max(0, ...Object.values(state.comprados)),
   premTer: () => state.premium,
+  pers: contarPersonagens,
+  bang: contarBangboos,
 };
-// conquistas soltas que tambem contam algo
+
+// conquistas soltas que tambem contam algo: [valor atual, alvo]
 const medidasSoltas = {
   crit10seq: [() => state.stats.melhorSeqCrit, 10],
   boss10seq: [() => state.stats.melhorSeqBoss, 10],
-  pers: contarPersonagens,  // escaloes "pers_5", "pers_10"...
-  bang: contarBangboos,     // escaloes "bang_5", "bang_10"...
+  persTodos: [contarPersonagens, personagens.length],
+  bangTodos: [contarBangboos, bangboos.length],
 };
 
-// uma por raridade (ex: "persRaridade-raro" -> 2/3)
+// uma conquista por raridade (ex: "persRaridade-raro" -> 2/3)
 Object.keys(nomesRaridade).forEach(raridade => {
   medidasSoltas["persRaridade-" + raridade] = [() => temDaRaridade(raridade), totalDaRaridade(raridade)];
 });
 
-// ter todos os personagens
-medidasSoltas.persTodos = [contarPersonagens, personagens.length];
-
-// devolve [atual, alvo]. as sim/nao ficam 0/1
+// devolve [atual, alvo] de uma conquista. as de sim/nao ficam 0/1
 function progresso(conquista) {
   const [base, alvoTexto] = conquista.id.split("_");
   let par;
   if (medidas[base] && alvoTexto) par = [medidas[base](), Number(alvoTexto)];
   else if (medidasSoltas[conquista.id]) par = [medidasSoltas[conquista.id][0](), medidasSoltas[conquista.id][1]];
   else par = [conquista.check() ? 1 : 0, 1];
-  return [Math.min(par[0], par[1]), par[1]];
+  return [Math.min(par[0], par[1]), par[1]]; // nunca passa do alvo
 }
 
-function linhaConquista(conquista) {
-  const feita = state.conquistas.includes(conquista.id);
+// ---------- series (um escalao de cada vez) ----------
+
+// estas series aparecem como UMA linha so, que passa para o escalao seguinte quando completas
+// para juntar outra serie e so acrescentar aqui o id base dela (a parte antes do "_", ex: "cliques")
+const SERIES_AGRUPADAS = ["mortes", "upgMesmo", "pers", "bang"];
+
+// devolve o id base da serie a que a conquista pertence, ou null se for uma conquista solta
+function serieDe(conquista) {
+  const [base, valor] = conquista.id.split("_");
+  return valor && SERIES_AGRUPADAS.includes(base) ? base : null;
+}
+
+// estado de uma serie: o escalao atual (o primeiro por fazer), quantos ja estao feitos e quantos existem
+function dadosSerie(base) {
+  const lista = conquistas.filter(c => serieDe(c) === base);
+  const feitas = lista.filter(c => state.conquistas.includes(c.id)).length;
+  const atual = lista.find(c => !state.conquistas.includes(c.id)) || lista[lista.length - 1];
+  return { base, atual, feitas, total: lista.length, concluida: feitas === lista.length };
+}
+
+// ---------- desenhar ----------
+
+// uma linha de conquista. se for de uma serie recebe os dados dela (escalao atual + quantas ja foram feitas)
+function linhaConquista(conquista, serie = null) {
+  const feita = serie ? serie.concluida : state.conquistas.includes(conquista.id);
   const [a, alvo] = progresso(conquista);
   const atual = feita ? alvo : a;
+  // data-serie / data-id servem para atualizarBarrasConquistas saber que linha e qual
+  const atributo = serie ? `data-serie="${serie.base}"` : `data-id="${conquista.id}"`;
+  const infoSerie = serie ? `<small class="conq-serie">${serie.feitas}/${serie.total} concluídas</small>` : "";
   return `
-    <div class="conq ${feita ? "feita" : ""}" data-id="${conquista.id}">
+    <div class="conq ${feita ? "feita" : ""}" ${atributo}>
       <span class="conq-caixa"></span>
       <div class="conq-meio">
         <span class="conq-nome">${renomear(conquista.nome)}</span>
+        ${infoSerie}
         <div class="conq-bar"><div style="width:${atual / alvo * 100}%"></div></div>
       </div>
       <span class="conq-num">${formatarNumero(atual)}/${formatarNumero(alvo)}</span>
@@ -265,6 +316,7 @@ function linhaConquista(conquista) {
     </div>`;
 }
 
+// desenha a lista toda, agrupada por grupo, com a barra geral no topo
 function desenharConquistas(container) {
   const feitas = conquistas.filter(c => state.conquistas.includes(c.id)).length;
   const grupos = [...new Set(conquistas.map(c => c.grupo))];
@@ -278,29 +330,52 @@ function desenharConquistas(container) {
   const corpo = grupos.map(grupo => {
     const doGrupo = conquistas.filter(c => c.grupo === grupo);
     const feitasGrupo = doGrupo.filter(c => state.conquistas.includes(c.id)).length;
+
+    // uma serie ocupa so uma linha (no sitio do 1o escalao), os restantes escaloes saltam-se
+    const jaDesenhadas = [];
+    const linhas = doGrupo.map(c => {
+      const base = serieDe(c);
+      if (!base) return linhaConquista(c);
+      if (jaDesenhadas.includes(base)) return "";
+      jaDesenhadas.push(base);
+      const serie = dadosSerie(base);
+      return linhaConquista(serie.atual, serie);
+    }).join("");
+
     return `
       <section class="conq-grupo">
         <h3><span>${grupo}</span><small>${feitasGrupo}/${doGrupo.length}</small></h3>
-        ${doGrupo.map(linhaConquista).join("")}
+        ${linhas}
       </section>`;
   }).join("");
 
-  const scroll = container.scrollTop;
+  const scroll = container.scrollTop; // evita saltar para o topo quando a lista e redesenhada
   container.innerHTML = topo + corpo;
   container.scrollTop = scroll;
 }
 
-// so atualiza as barras e os numeros, sem redesenhar a lista
+// so atualiza as barras e os numeros, sem redesenhar a lista (chamado 1x por segundo)
+// quando um escalao e completo, o verificarConquistas redesenha a lista e a serie passa para o seguinte
 function atualizarBarrasConquistas() {
-  porId("loja").querySelectorAll(".conq[data-id]").forEach(el => {
-    const conquista = conquistas.find(c => c.id === el.dataset.id);
+  porId("loja").querySelectorAll(".conq").forEach(el => {
+    let conquista, feita;
+    if (el.dataset.serie) {
+      const serie = dadosSerie(el.dataset.serie);
+      conquista = serie.atual;
+      feita = serie.concluida;
+    } else {
+      conquista = conquistas.find(c => c.id === el.dataset.id);
+      feita = conquista && state.conquistas.includes(conquista.id);
+    }
     if (!conquista) return;
     const [a, alvo] = progresso(conquista);
-    const atual = state.conquistas.includes(conquista.id) ? alvo : a;
+    const atual = feita ? alvo : a;
     el.querySelector(".conq-bar div").style.width = atual / alvo * 100 + "%";
     el.querySelector(".conq-num").textContent = formatarNumero(atual) + "/" + formatarNumero(alvo);
   });
 }
+
+// ---------- verificar ----------
 
 // substitui a antiga: agora mostra uma notificacao em vez do texto a subir
 function verificarConquistas() {
@@ -312,6 +387,7 @@ function verificarConquistas() {
     notificar("Conquista obtida", conquista.nome + " (+" + conquista.premio + " premium)");
     novas = true;
   }
+  // com o separador aberto: se houve conquista nova redesenha (as series passam ao escalao seguinte), senao so atualiza as barras
   if (abaAtual === 3) {
     if (novas) desenharConquistas(porId("loja"));
     else atualizarBarrasConquistas();
