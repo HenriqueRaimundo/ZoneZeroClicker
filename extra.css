@@ -13,13 +13,8 @@
 .g3 { grid-template-columns: repeat(3, 1fr); }
 
 /* upgrades */
-.cartao { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 4px; min-height: 120px; padding: 8px; }
-.cartao small { color: #555; flex: 1; }
-.cartao .preco { font-weight: bold; }
 .barra { height: 8px; border: 1px solid #000; background: #fff; }
 .barra div { height: 100%; width: 0; background: #000; }
-.cartao:disabled .barra { border-color: #999; }
-.cartao:disabled .barra div { background: #999; }
 
 /* banner */
 .banner { text-align: center; border: 1px solid #000; padding: 14px 10px; margin-bottom: 8px; }
@@ -45,3 +40,99 @@
 
 /* texto "1/4 concluidas" das series de conquistas (mortes, upgrades, personagens, bangboos) */
 .conq-serie { font-size: 11px; opacity: .7; }
+
+/* combo de cliques (por cima do inimigo) */
+#combo { height: 18px; font-weight: bold; }
+
+/* botao das opcoes (numeros flutuantes), ao lado do de reiniciar */
+
+/* pity e chance de cada personagem/bangboo */
+.pity, .cartao3 .chance { font-size: 11px; color: #555; }
+.pity { display: block; margin-top: 8px; }
+.cartao3 { aspect-ratio: auto; min-height: 150px; } /* os cartoes ganharam uma linha (a chance) */
+
+/* bloco dos slots de bangboo */
+.slots { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; margin-bottom: 8px; border: 1px solid #000; }
+
+/* ---------- comprar maximo, filtros e seccoes ---------- */
+.filtro { display: flex; gap: 4px; margin: 4px 0 8px; }
+.filtro button { flex: 1; font-size: 12px; padding: 3px 4px; }
+.seccao { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #000; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.seccao small { font-weight: normal; color: #555; }
+
+/* inimigo dourado (raro, com pouco tempo) */
+#inimigo.dourado { background: #d4a800; }
+
+/* ---------- canto superior direito: tema e perfil ---------- */
+#botaoPerfil { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-weight: bold; } /* avatar placeholder */
+#notificacoes { top: 52px; }          /* as notificacoes ficam por baixo dos botoes */
+
+/* painel do perfil */
+#painelPerfil { display: none; position: fixed; top: 46px; right: 6px; z-index: 60; width: 300px; max-height: 80vh; overflow-y: auto; padding: 10px 12px; background: #fff; border: 2px solid #000; }
+#painelPerfil.aberto { display: block; }
+#painelPerfil h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin: 8px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #000; }
+.perfil-linha { display: flex; gap: 10px; align-items: center; }
+.avatar-grande { flex: 0 0 64px; height: 64px; border: 2px solid #000; border-radius: 50%; background: #ccc; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; }
+.perfil-form { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.perfil-form input { width: 100%; font: inherit; padding: 3px 4px; border: 1px solid #000; background: #fff; color: #000; }
+.perfil-form small { color: #555; }
+#listaStats { list-style: none; }
+#listaStats li { display: flex; justify-content: space-between; padding: 2px 0; }
+
+/* caixa de confirmacao do reset */
+#caixaReset { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.45); align-items: center; justify-content: center; }
+#caixaReset.aberta { display: flex; }
+#caixaReset .caixa { width: 320px; padding: 16px; background: #fff; border: 2px solid #000; }
+#caixaReset p { margin: 8px 0 14px; line-height: 1.4; }
+#caixaReset .botoes { display: flex; gap: 8px; justify-content: flex-end; }
+#resetConfirmar { background: #c00; color: #fff; border-color: #c00; }
+
+/* ---------- modo escuro: inverte tudo e volta a inverter as imagens ---------- */
+html.escuro { filter: invert(1) hue-rotate(180deg); background: #fff; }
+html.escuro img { filter: invert(1) hue-rotate(180deg); }
+
+/* ---------- coluna da esquerda: cabecalho com moedas, taxa passiva e rendimento ---------- */
+#colIdle { grid-template-rows: auto 1fr auto; }
+.cabecalho { padding: 8px 8px 8px 50px; border-bottom: 2px solid #000; } /* 50px a esquerda: espaco para o botao do perfil */
+.cabecalho .moedas { display: flex; gap: 14px; }
+.cabecalho .moedas b { font-variant-numeric: tabular-nums; }
+#taxaPassiva { margin-top: 2px; font-weight: bold; }
+#buffAtivo { min-height: 14px; font-size: 12px; color: #a60; }
+#listaIdle { list-style: none; margin-top: 4px; font-size: 12px; color: #555; }
+#listaIdle li { display: flex; justify-content: space-between; }
+#colIdle .centro { padding-top: 60px; }  /* a fairy fica um pouco mais para baixo */
+#bloqueio { top: 0; }                    /* agora o bloqueio esta dentro da zona da fairy, as moedas ficam sempre visiveis */
+
+/* roleta (em baixo na coluna da esquerda) */
+#roleta { min-height: 130px; display: flex; flex-direction: column; gap: 6px; }
+#roleta h4 { margin: 0; }
+.roleta-apostas { display: flex; gap: 4px; }
+.roleta-apostas button { flex: 1; font-size: 12px; padding: 2px; }
+#girarRoleta { padding: 6px; }
+#resultadoRoleta { font-size: 12px; color: #555; min-height: 28px; }
+
+/* ---------- coluna da direita: lojas ---------- */
+#colLojas { grid-template-rows: 50px 1fr auto; }
+#abas button { flex: 1 1 0; min-width: 0; font-size: 12px; padding: 4px 2px; line-height: 1.2; } /* todos do mesmo tamanho */
+.barra-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-top: 2px solid #000; }
+.barra-botoes button { position: static; font-size: 12px; }          /* deixam de ficar por cima da lista */
+.barra-botoes #btnReset, .barra-botoes #btnNumeros { position: static; }
+.barra-botoes .volume { width: 80px; }
+
+/* ---------- upgrades: cartao grande + botao max por baixo ---------- */
+.cartao { display: flex; flex-direction: column; gap: 4px; min-height: 130px; }
+.cartao-comprar { flex: 1; display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 4px; padding: 8px; }
+.cartao-comprar small { color: #555; flex: 1; }
+.cartao-comprar .preco { font-weight: bold; }
+.cartao-comprar:disabled .barra { border-color: #999; }
+.cartao-comprar:disabled .barra div { background: #999; }
+.cartao-max { font-size: 12px; padding: 3px; }
+
+/* ---------- perfil no canto superior esquerdo ---------- */
+#botaoPerfil { position: fixed; top: 8px; left: 8px; z-index: 60; width: 34px; height: 34px; padding: 0; border-radius: 50%; font-weight: bold; }
+#painelPerfil { left: 8px; right: auto; }
+
+/* ---------- estrela dourada ---------- */
+#estrelaDourada { position: fixed; z-index: 70; width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 2px solid #000; background: #f5c400; color: #000; font-size: 28px; line-height: 1; animation: pulsar 1s ease-in-out infinite; }
+#estrelaDourada:hover:not(:disabled) { background: #ffd83a; }
+@keyframes pulsar { 50% { transform: scale(1.15); } }

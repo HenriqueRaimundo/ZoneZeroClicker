@@ -5,20 +5,26 @@
 // vida do boss: igual a de um inimigo normal mas x5
 const vidaBoss = () => Math.ceil(VIDA_BASE * (state.mortes + 1) * zonas[state.zonaAtual].multVida * 5);
 
-// cria o inimigo seguinte (normal, elite ou boss) e desenha-o
+// inimigo dourado: raro, tem pouco tempo e da muitos polys (nao aparece como boss nem como elite)
+const DOURADO_CHANCE = 0.02; // 2% dos inimigos
+const DOURADO_TEMPO = 8;     // segundos para o matar (se fugir nao ha penalizacao)
+const DOURADO_MULT = 10;     // a recompensa e esta vezes a vida dele (um inimigo normal da 0.5x)
+
+// cria o inimigo seguinte (normal, elite, dourado ou boss) e desenha-o
 function novoInimigo(ehBoss = false) {
   const zona = zonas[state.zonaAtual];
   const ehElite = !ehBoss && Math.random() < 0.1; // 10% de chance de ser elite
-  const tipo = ehBoss ? "boss" : ehElite ? "elite" : "normal";
+  const ehDourado = !ehBoss && !ehElite && Math.random() < DOURADO_CHANCE;
+  const tipo = ehBoss ? "boss" : ehElite ? "elite" : ehDourado ? "dourado" : "normal";
 
   // a vida sobe sempre: 10, 20, 30... (usa o numero de mortes), o elite tem o dobro
   const vida = ehBoss
     ? vidaBoss()
     : Math.ceil(VIDA_BASE * (state.mortes + 1) * zona.multVida * (ehElite ? 2 : 1));
 
-  // so o boss tem timer (segundos para o matar), o bangboo pode dar tempo extra
+  // o boss e o dourado tem timer (segundos para o matar), o bangboo pode dar tempo extra ao boss
   const tempoExtraBangboo = getBangboo()?.tempoBoss || 0;
-  const timer = ehBoss ? state.tempoBoss + tempoExtraBangboo : null;
+  const timer = ehBoss ? state.tempoBoss + tempoExtraBangboo : ehDourado ? DOURADO_TEMPO : null;
 
   inimigo = { tipo, vidaMax: vida, vida, timer };
   porId("inimigo").className = tipo; // o css usa a classe para mudar a cor/tamanho
@@ -37,7 +43,8 @@ function desenharInimigo() {
 
 // tira vida ao inimigo e devolve o dano que foi realmente causado
 function aplicarDano(danoBase) {
-  const danoTotal = danoBase * state.multClique * (1 + (getBangboo()?.dano || 0));
+  const danoTotal = danoBase * state.multClique * (1 + (getBangboo()?.dano || 0)) * multPrestigio();
+  state.stats.maiorDano = Math.max(state.stats.maiorDano, danoTotal); // para as conquistas de dano
   inimigo.vida = Math.max(0, inimigo.vida - danoTotal);
 
   if (inimigo.vida <= 0) {
@@ -52,7 +59,7 @@ function aplicarDano(danoBase) {
 // cada ataque da dinheiro, e o dinheiro depende da zona onde estas
 function darDinheiroPorAtaque(danoBase) {
   const zona = zonas[state.zonaAtual];
-  state.dinheiro += danoBase * state.multClique * zona.multDinheiro;
+  ganharDinheiro(danoBase * state.multClique * zona.multDinheiro * multPrestigio());
 }
 
 // devolve o multiplicador de dano: 2 se foi critico, 1 se nao foi
@@ -70,18 +77,19 @@ function matar() {
   const retangulo = porId("inimigo").getBoundingClientRect();
   const centroX = retangulo.left + retangulo.width / 2;
 
-  // dinheiro extra ao matar (o boss da o dobro dos outros)
-  const recompensa = Math.floor(inimigo.vidaMax * (inimigo.tipo === "boss" ? 1 : 0.5) * zona.multDinheiro);
-  state.dinheiro += recompensa;
+  // dinheiro extra ao matar (o boss da o dobro dos outros e o dourado muito mais)
+  const fatorTipo = { boss: 1, dourado: DOURADO_MULT }[inimigo.tipo] ?? 0.5;
+  const recompensa = Math.floor(inimigo.vidaMax * fatorTipo * zona.multDinheiro * multPrestigio());
+  ganharDinheiro(recompensa);
   flutuante("+" + formatarNumero(recompensa), centroX, retangulo.top, "#a60");
 
   // drop de premium: o boss da sempre, o elite tem 5x mais chance
   const dropPremium = state.dropPremium + (getBangboo()?.dropPremium || 0);
-  const chanceDrop = inimigo.tipo === "boss" ? 1 : inimigo.tipo === "elite" ? dropPremium * 5 : dropPremium;
+  const chanceDrop = inimigo.tipo === "boss" ? 1 : (inimigo.tipo === "elite" || inimigo.tipo === "dourado") ? dropPremium * 5 : dropPremium;
 
   if (Math.random() < chanceDrop) {
     const premiosGanhos = inimigo.tipo === "boss" ? 3 : 1;
-    state.premium += premiosGanhos;
+    ganharPremium(premiosGanhos);
     flutuante("+" + premiosGanhos + " premium", centroX, retangulo.top - 20, "#06c");
     if (inimigo.tipo === "normal") {
       state.stats.premiumNormal = true; // para a conquista do drop num inimigo normal
@@ -100,11 +108,15 @@ function matar() {
   if (inimigo.tipo === "elite") {
     estatisticas.elites++;
   }
+  if (inimigo.tipo === "dourado") {
+    estatisticas.dourados++;
+  }
   estatisticas.maiorVida = Math.max(estatisticas.maiorVida, inimigo.vidaMax);
 
   if (inimigo.tipo === "boss") {
     estatisticas.bossesTotais++; // total de bosses derrotados (qualquer zona)
     estatisticas.seqBoss++;      // bosses seguidos sem falhar
+    if (!inimigo.clicou && getPersonagem()) estatisticas.bossAuto = true; // matou sem nenhum clique
     estatisticas.melhorSeqBoss = Math.max(estatisticas.melhorSeqBoss, estatisticas.seqBoss);
     if (inimigo.timer < 5) {
       estatisticas.bossApertado = true; // matou com menos de 5s no timer
@@ -138,6 +150,12 @@ porId("btnBoss").addEventListener("click", lutarBoss);
 
 // chamado pelo loop quando o timer do boss chega a 0
 function falhouBoss() {
+  // o dourado que foge nao tem penalizacao: desaparece e aparece o seguinte
+  if (inimigo.tipo === "dourado") {
+    novoInimigo();
+    return;
+  }
+
   const perda = Math.floor(state.dinheiro * PERDA_BOSS);
   state.dinheiro -= perda;
   
@@ -145,6 +163,7 @@ function falhouBoss() {
   flutuante("-" + formatarNumero(perda), retangulo.left + retangulo.width / 2, retangulo.top, "#c00");
 
   state.stats.bossesFalhados++;
+  if (inimigo.vida / inimigo.vidaMax < 0.01) state.stats.bossPorPouco = true; // falhou com menos de 1% de vida (secreta)
   state.stats.seqBoss = 0; // falhar acaba a sequencia de bosses
 
   novoInimigo();
@@ -162,9 +181,10 @@ function atualizarBotaoBoss() {
 
 // clicar no inimigo: da dinheiro e dano
 porId("inimigo").addEventListener("click", evento => {
+  inimigo.clicou = true; // para a conquista do boss so com ataque automatico
   const multiplicadorCritico = processarCritico();
   const foiCritico = multiplicadorCritico > 1;
-  const danoBase = state.danoClique * multiplicadorCritico;
+  const danoBase = state.danoClique * multiplicadorCritico * registarClique(); // registarClique (extras.js) da o combo
 
   darDinheiroPorAtaque(danoBase);
   const danoCausado = aplicarDano(danoBase); // so uma vez, senao o dano era aplicado a dobrar

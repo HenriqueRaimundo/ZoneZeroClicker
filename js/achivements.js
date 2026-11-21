@@ -54,15 +54,22 @@ const conquistas = [
   { id: "critMax",   grupo: "cliques", nome: "Chance de crítico no máximo",      premio: 5,
     check: () => (state.comprados.crit || 0) >= upgrades.find(upgrade => upgrade.id === "crit").max },
 
+  // dano mais alto num so ataque (infinita, o interface.js cria os escaloes seguintes)
+  ...criarEscaloes("cliques", "danoMax", [10, 100, 1000, 10000], "Dar {n} de dano num só ataque", () => state.stats.maiorDano),
+
   // ---- inimigos ----
   ...criarEscaloes("inimigos", "mortes", [10, 100, 1000, 10000], "Matar {n} inimigos", () => state.stats.inimigos),
   ...criarEscaloes("inimigos", "elites", [1, 10, 100], "Matar {n} elites", () => state.stats.elites),
+  // inimigos dourados (raros, ver DOURADO_CHANCE no combate.js)
+  ...criarEscaloes("inimigos", "dourados", [1, 10, 50], "Matar {n} inimigos dourados", () => state.stats.dourados),
   ...criarEscaloes("inimigos", "vida", [1e3, 1e6, 1e9], "Matar um inimigo com {n}+ de vida", () => state.stats.maiorVida),
 
   // ---- boss ----
   { id: "boss1", grupo: "boss", nome: "Derrotar o primeiro boss", premio: 2, check: () => state.bossesDerrotados.length >= 1 },
   // derrotar X bosses no total, em qualquer zona (comeca em 10 porque o "primeiro boss" ja existe em cima)
   ...criarEscaloes("boss", "bossTotal", [10, 100], "Derrotar {n} bosses", () => state.stats.bossesTotais),
+  // derrotar um boss sem clicar (so com o ataque automatico do personagem)
+  { id: "bossAuto", grupo: "boss", nome: "Derrotar um boss só com o ataque automático", premio: 5, check: () => state.stats.bossAuto },
   // uma conquista por zona
   ...zonas.map((zona, indiceZona) => ({
     id: "bossZona" + indiceZona, grupo: "boss", premio: 2,
@@ -76,6 +83,13 @@ const conquistas = [
   // ---- dinheiro ----
   // (o texto diz "dinheiro" mas no ecra aparece "polys", o interface.js troca os nomes)
   ...criarEscaloes("dinheiro", "dinheiro", [1e3, 1e6, 1e9, 1e12], "Ter {n} de dinheiro", () => state.dinheiro),
+
+  // ---- gamble ----
+  ...criarEscaloes("gamble", "rolls", [10, 50, 100, 500], "Fazer {n} rolls", () => state.stats.rolls),
+  ...criarEscaloes("gamble", "gastoRolls", [100, 500, 1000, 5000], "Gastar {n} premium em rolls", () => state.stats.gastoRolls),
+  ...criarEscaloes("gamble", "repetidos", [5, 25, 100], "Ter {n} repetidos", () => state.stats.repetidos),
+  { id: "persSecreto", grupo: "gamble", nome: "Obter um personagem secreto", premio: 10,
+    check: () => personagens.some(p => p.raridade === "secreto" && estaDesbloqueadoPers(p.id)) },
 
   // ---- zonas ----
   // a zona 1 ja vem desbloqueada, por isso comecamos na segunda (slice(1))
@@ -91,6 +105,12 @@ const conquistas = [
   ...criarEscaloes("idle", "idleDps", [100, 1000, 10000], "Chegar a {n}/s de idle", () => idlePorSegundo()),
   // o offline so conta ate 8h (limite do progresso offline), por isso esta serie nao e infinita
   ...criarEscaloes("idle", "offline", [1, 4, 8], "Voltar depois de {n}h fora", () => state.stats.maxOffline / 3600),
+  // estrelas douradas (evento aleatorio, ver bonus.js)
+  { id: "estrela1", grupo: "eventos", nome: "Apanhar a primeira estrela dourada", premio: 2, check: () => state.stats.estrelas >= 1 },
+  ...criarEscaloes("eventos", "estrelas", [5, 25, 100], "Apanhar {n} estrelas douradas", () => state.stats.estrelas),
+
+  // dias seguidos a abrir o jogo (nao e infinita, so tem estes escaloes)
+  ...criarEscaloes("idle", "dias", [2, 3, 7, 14, 30, 60, 100], "Jogar {n} dias seguidos", () => state.stats.diasSeguidos),
   // as horas so contam a sessao atual (voltam a zero ao recarregar a pagina)
   ...criarEscaloes("idle", "sessao", [1, 2, 4], "Ter o jogo aberto {n}h seguidas", () => (Date.now() - inicioSessao) / 3600000),
 
@@ -108,6 +128,15 @@ const conquistas = [
   { id: "prem1",      grupo: "premium", nome: "Ganhar a primeira moeda premium",           premio: 1, check: () => state.premium >= 1 },
   ...criarEscaloes("premium", "premTer", [100, 1000, 100000, 1000000], "Ter {n} premium", () => state.premium),
   { id: "premNormal", grupo: "premium", nome: "Ter um drop de premium num inimigo normal", premio: 1, check: () => state.stats.premiumNormal },
+
+  // ---- prestigio ----
+  { id: "prest1", grupo: "prestigio", nome: "Fazer o primeiro prestígio", premio: 10, check: () => state.prestigio.vezes >= 1 },
+  ...criarEscaloes("prestigio", "prest", [5, 10, 25], "Fazer {n} prestígios", () => state.prestigio.vezes, 5),
+
+  // ---- secretas (escondidas ate serem obtidas, "secreta: true") ----
+  { id: "secRapido",   grupo: "secretas", secreta: true, nome: "Clicar 50 vezes em 10 segundos",                    premio: 5, check: () => state.stats.cliqueRapido },
+  { id: "secCoruja",   grupo: "secretas", secreta: true, nome: "Jogar de madrugada (da meia-noite às 5h)",          premio: 5, check: () => new Date().getHours() < 5 },
+  { id: "secPorPouco", grupo: "secretas", secreta: true, nome: "Falhar um boss com menos de 1% de vida",            premio: 5, check: () => state.stats.bossPorPouco },
 
   // ---- personagens ----
 
