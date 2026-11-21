@@ -5,6 +5,7 @@
 // vida do boss: igual a de um inimigo normal mas x5
 const vidaBoss = () => Math.ceil(VIDA_BASE * (state.mortes + 1) * zonas[state.zonaAtual].multVida * 5);
 
+// cria o inimigo seguinte (normal, elite ou boss) e desenha-o
 function novoInimigo(ehBoss = false) {
   const zona = zonas[state.zonaAtual];
   const ehElite = !ehBoss && Math.random() < 0.1; // 10% de chance de ser elite
@@ -20,10 +21,11 @@ function novoInimigo(ehBoss = false) {
   const timer = ehBoss ? state.tempoBoss + tempoExtraBangboo : null;
 
   inimigo = { tipo, vidaMax: vida, vida, timer };
-  porId("inimigo").className = tipo;
+  porId("inimigo").className = tipo; // o css usa a classe para mudar a cor/tamanho
   desenharInimigo();
 }
 
+// atualiza a barra de vida e os textos do inimigo
 function desenharInimigo() {
   porId("vida").style.width = (inimigo.vida / inimigo.vidaMax * 100) + "%";
   porId("textoVida").textContent = formatarNumero(inimigo.vida) + "/" + formatarNumero(inimigo.vidaMax);
@@ -50,7 +52,7 @@ function aplicarDano(danoBase) {
 // cada ataque da dinheiro, e o dinheiro depende da zona onde estas
 function darDinheiroPorAtaque(danoBase) {
   const zona = zonas[state.zonaAtual];
-  state.dinheiro += danoBase * state.multClique * zona.multDinheiro;;
+  state.dinheiro += danoBase * state.multClique * zona.multDinheiro;
 }
 
 // devolve o multiplicador de dano: 2 se foi critico, 1 se nao foi
@@ -62,6 +64,7 @@ function processarCritico() {
 
 // ================= matar inimigos =================
 
+// chamado quando a vida chega a 0: recompensas, contadores das conquistas e inimigo novo
 function matar() {
   const zona = zonas[state.zonaAtual];
   const retangulo = porId("inimigo").getBoundingClientRect();
@@ -81,7 +84,7 @@ function matar() {
     state.premium += premiosGanhos;
     flutuante("+" + premiosGanhos + " premium", centroX, retangulo.top - 20, "#06c");
     if (inimigo.tipo === "normal") {
-      state.stats.premiumNormal = true;
+      state.stats.premiumNormal = true; // para a conquista do drop num inimigo normal
     }
   }
 
@@ -100,10 +103,11 @@ function matar() {
   estatisticas.maiorVida = Math.max(estatisticas.maiorVida, inimigo.vidaMax);
 
   if (inimigo.tipo === "boss") {
-    estatisticas.seqBoss++;
+    estatisticas.bossesTotais++; // total de bosses derrotados (qualquer zona)
+    estatisticas.seqBoss++;      // bosses seguidos sem falhar
     estatisticas.melhorSeqBoss = Math.max(estatisticas.melhorSeqBoss, estatisticas.seqBoss);
     if (inimigo.timer < 5) {
-      estatisticas.bossApertado = true;
+      estatisticas.bossApertado = true; // matou com menos de 5s no timer
     }
   }
 
@@ -121,6 +125,7 @@ function custoBoss() {
   return Math.floor(custoReferencia * CUSTO_BOSS);
 }
 
+// paga o custo e troca o inimigo atual por um boss
 function lutarBoss() {
   if (inimigo.tipo === "boss" || state.dinheiro < custoBoss()) return;
 
@@ -131,6 +136,7 @@ function lutarBoss() {
 
 porId("btnBoss").addEventListener("click", lutarBoss);
 
+// chamado pelo loop quando o timer do boss chega a 0
 function falhouBoss() {
   const perda = Math.floor(state.dinheiro * PERDA_BOSS);
   state.dinheiro -= perda;
@@ -163,6 +169,7 @@ porId("inimigo").addEventListener("click", evento => {
   darDinheiroPorAtaque(danoBase);
   const danoCausado = aplicarDano(danoBase); // so uma vez, senao o dano era aplicado a dobrar
   
+  // numero do dano a subir junto ao rato (vermelho se for critico)
   flutuante(
   (foiCritico ? "crit " : "") + "-" + formatarNumero(danoCausado),
   evento.clientX + Math.random() * 40 - 20, 
@@ -175,19 +182,21 @@ porId("inimigo").addEventListener("click", evento => {
   estatisticas.cliques++;
   if (foiCritico) {
     estatisticas.criticos++;
-    estatisticas.seqCrit++;
+    estatisticas.seqCrit++; // criticos seguidos
     estatisticas.melhorSeqCrit = Math.max(estatisticas.melhorSeqCrit, estatisticas.seqCrit);
   } else {
-    estatisticas.seqCrit = 0;
+    estatisticas.seqCrit = 0; // um clique normal acaba a sequencia
   }
 });
 
 // o personagem atual ataca sozinho de X em X milissegundos (a speed dele, reduzida pelo bangboo)
 let idIntervaloAtaque = null; // guarda o setInterval para o conseguirmos reiniciar
 
+// (re)inicia o ataque automatico do personagem equipado
 function idleDamageEnemies() {
   const personagem = getPersonagem();
 
+  // sem personagem equipado (ou com speed invalida) nao ha ataque automatico
   if (!personagem || personagem.id === "default" || personagem.speed <= 0) return;
 
   // se ja havia um ataque automatico a correr (ex: trocar de personagem), para-o primeiro
@@ -195,7 +204,9 @@ function idleDamageEnemies() {
     clearInterval(idIntervaloAtaque);
   }
 
+  // posicao do inimigo, usada para mostrar o dano (fica guardada quando a funcao e chamada)
   const retangulo = document.getElementById("inimigo").getBoundingClientRect();
+  // o bangboo pode acelerar os ataques (velocidade 0.10 = 10% mais rapido)
   const intervaloMs = personagem.speed / (1 + (getBangboo()?.velocidade || 0));
 
   idIntervaloAtaque = setInterval(() => {

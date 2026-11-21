@@ -2,6 +2,10 @@
 // o "check" e uma funcao que devolve true quando a conquista ja foi cumprida
 // atencao: os ids ficam guardados no save, nao os mudes depois de haver jogadores com progresso
 
+// as conquistas em escaloes (ex: "Clicar 100 vezes", "Clicar 1.00K vezes") sao infinitas na maior parte:
+// quando se completa o ultimo escalao escrito aqui, o interface.js cria os seguintes sozinho (ver SERIES_INFINITAS)
+// por isso aqui so e preciso escrever os primeiros escaloes
+
 const inicioSessao = Date.now(); // fora do state, so conta a sessao atual
 
 // cria uma conquista por cada valor da lista. exemplo:
@@ -17,8 +21,10 @@ const criarEscaloes = (grupo, idBase, valores, textoModelo, medirProgresso, prem
   })
 );
 
-//quantos personagens da lista ja tem
-//filtra pela lista em vez de usar o tamanho do array do save, porque o save traz uma entrada vazia "" que estragava a conta
+// ---------- ajudas para as conquistas de personagens e bangboos ----------
+
+// quantos personagens da lista ja tem
+// filtra pela lista em vez de usar o tamanho do array do save, porque o save traz uma entrada vazia "" que estragava a conta
 const contarPersonagens = () => personagens.filter(p => estaDesbloqueadoPers(p.id)).length;
 // o mesmo para os bangboos
 const contarBangboos = () => bangboos.filter(b => estaDesbloqueadoBangboo(b.id)).length;
@@ -42,6 +48,8 @@ const conquistas = [
   // ---- cliques ----
   ...criarEscaloes("cliques", "cliques", [100, 1000, 10000, 100000], "Clicar {n} vezes", () => state.stats.cliques),
   { id: "crit1",     grupo: "cliques", nome: "Dar um crítico pela primeira vez", premio: 1, check: () => state.stats.criticos >= 1 },
+  // dar X criticos no total (comeca em 10 porque o "primeiro critico" ja existe em cima)
+  ...criarEscaloes("cliques", "critTotal", [10, 100, 1000], "Dar {n} críticos", () => state.stats.criticos),
   { id: "crit10seq", grupo: "cliques", nome: "Dar 10 críticos seguidos",         premio: 5, check: () => state.stats.melhorSeqCrit >= 10 },
   { id: "critMax",   grupo: "cliques", nome: "Chance de crítico no máximo",      premio: 5,
     check: () => (state.comprados.crit || 0) >= upgrades.find(upgrade => upgrade.id === "crit").max },
@@ -53,6 +61,8 @@ const conquistas = [
 
   // ---- boss ----
   { id: "boss1", grupo: "boss", nome: "Derrotar o primeiro boss", premio: 2, check: () => state.bossesDerrotados.length >= 1 },
+  // derrotar X bosses no total, em qualquer zona (comeca em 10 porque o "primeiro boss" ja existe em cima)
+  ...criarEscaloes("boss", "bossTotal", [10, 100], "Derrotar {n} bosses", () => state.stats.bossesTotais),
   // uma conquista por zona
   ...zonas.map((zona, indiceZona) => ({
     id: "bossZona" + indiceZona, grupo: "boss", premio: 2,
@@ -64,6 +74,7 @@ const conquistas = [
   { id: "boss10seq",    grupo: "boss", nome: "Derrotar 10 bosses seguidos sem falhar",     premio: 5, check: () => state.stats.melhorSeqBoss >= 10 },
 
   // ---- dinheiro ----
+  // (o texto diz "dinheiro" mas no ecra aparece "polys", o interface.js troca os nomes)
   ...criarEscaloes("dinheiro", "dinheiro", [1e3, 1e6, 1e9, 1e12], "Ter {n} de dinheiro", () => state.dinheiro),
 
   // ---- zonas ----
@@ -78,7 +89,9 @@ const conquistas = [
   // ---- idle ----
   { id: "idleComprar", grupo: "idle", nome: "Comprar o idle", premio: 1, check: () => state.idleDesbloqueado },
   ...criarEscaloes("idle", "idleDps", [100, 1000, 10000], "Chegar a {n}/s de idle", () => idlePorSegundo()),
+  // o offline so conta ate 8h (limite do progresso offline), por isso esta serie nao e infinita
   ...criarEscaloes("idle", "offline", [1, 4, 8], "Voltar depois de {n}h fora", () => state.stats.maxOffline / 3600),
+  // as horas so contam a sessao atual (voltam a zero ao recarregar a pagina)
   ...criarEscaloes("idle", "sessao", [1, 2, 4], "Ter o jogo aberto {n}h seguidas", () => (Date.now() - inicioSessao) / 3600000),
 
   // ---- upgrades ----
@@ -91,13 +104,14 @@ const conquistas = [
     check: () => upgrades.filter(upgrade => upgrade.max).every(upgrade => (state.comprados[upgrade.id] || 0) >= upgrade.max) },
 
   // ---- premium ----
+  // (o texto diz "premium" mas no ecra aparece "monos", o interface.js troca os nomes)
   { id: "prem1",      grupo: "premium", nome: "Ganhar a primeira moeda premium",           premio: 1, check: () => state.premium >= 1 },
   ...criarEscaloes("premium", "premTer", [100, 1000, 100000, 1000000], "Ter {n} premium", () => state.premium),
   { id: "premNormal", grupo: "premium", nome: "Ter um drop de premium num inimigo normal", premio: 1, check: () => state.stats.premiumNormal },
 
-   // ---- personagens ----
+  // ---- personagens ----
 
-  // conquista soltas para o primeiro (o escalao so comeca em 5 para nao dizer "Ter 1 personagens")
+  // conquista solta para o primeiro (o escalao so comeca em 5 para nao dizer "Ter 1 personagens")
   { id: "pers1", grupo: "personagens", nome: "Obter o primeiro personagem", premio: 1, check: () => contarPersonagens() >= 1 },
 
   // ter 5, 10, 25 e 50 personagens (cada uma da 2 de premio)
@@ -125,11 +139,13 @@ const conquistas = [
 
   // ter 5, 10 e 25 bangboos (ha menos bangboos do que personagens, por isso o escalao maximo e mais baixo)
   ...criarEscaloes("bangboos", "bang", [5, 10, 25], "Ter {n} bangboos", contarBangboos, 2),
-  //ter todos os bangboos do jogo
-  { id: "bangTodos", grupo: "bangboos", nome: "Ter todos os bangboos", premio: 50, check: () => contarBangboos() >= bangboos.length},
+
+  // ter todos os bangboos do jogo
+  { id: "bangTodos", grupo: "bangboos", nome: "Ter todos os bangboos", premio: 50, check: () => contarBangboos() >= bangboos.length },
 ];
 
 // percorre todas as conquistas e desbloqueia as que ja foram cumpridas
+// (esta versao e substituida pela do interface.js, que mostra notificacoes e cria os escaloes infinitos)
 function verificarConquistas() {
   let desbloqueouAlguma = false;
 
@@ -148,4 +164,5 @@ function verificarConquistas() {
 }
 
 // 1 vez por segundo chega, assim nao e preciso chamar a todo o momento (e evita problemas de performance se houver muitas conquistas)
+// usa uma funcao a chamar a outra para ir buscar sempre a versao mais recente (a do interface.js)
 setInterval(() => verificarConquistas(), 1000);

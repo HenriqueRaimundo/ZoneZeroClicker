@@ -248,6 +248,8 @@ const medidas = {
   premTer: () => state.premium,
   pers: contarPersonagens,
   bang: contarBangboos,
+  critTotal: () => state.stats.criticos,    // criticos dados com cliques
+  bossTotal: () => state.stats.bossesTotais, // bosses derrotados (no total, nao so por zona)
 };
 
 // conquistas soltas que tambem contam algo: [valor atual, alvo]
@@ -277,7 +279,11 @@ function progresso(conquista) {
 
 // estas series aparecem como UMA linha so, que passa para o escalao seguinte quando completas
 // para juntar outra serie e so acrescentar aqui o id base dela (a parte antes do "_", ex: "cliques")
-const SERIES_AGRUPADAS = ["mortes", "upgMesmo", "pers", "bang"];
+const SERIES_AGRUPADAS = [
+  "cliques", "critTotal", "mortes", "elites", "vida", "bossTotal",
+  "dinheiro", "premTer", "idleDps", "offline", "sessao", "upgMesmo",
+  "pers", "bang",
+];
 
 // devolve o id base da serie a que a conquista pertence, ou null se for uma conquista solta
 function serieDe(conquista) {
@@ -290,7 +296,59 @@ function dadosSerie(base) {
   const lista = conquistas.filter(c => serieDe(c) === base);
   const feitas = lista.filter(c => state.conquistas.includes(c.id)).length;
   const atual = lista.find(c => !state.conquistas.includes(c.id)) || lista[lista.length - 1];
-  return { base, atual, feitas, total: lista.length, concluida: feitas === lista.length };
+  const infinita = base in SERIES_INFINITAS;
+  // uma serie infinita nunca esta concluida (ha sempre um escalao a seguir)
+  return { base, atual, feitas, total: lista.length, infinita, concluida: !infinita && feitas === lista.length };
+}
+
+// ---------- series infinitas ----------
+
+// estas series nunca acabam: quando completas o ultimo escalao, e criado o seguinte automaticamente
+// fator = por quanto se multiplica o alvo a cada escalao novo (10 = 100, 1K, 10K, 100K...)
+// premio = o que dao os escaloes criados (os que estao escritos no achivements.js mantem o premio deles)
+// ficam de fora: personagens e bangboos (a lista e finita) e o offline (o jogo so conta ate 8h)
+// para tornar outra serie infinita: acrescenta aqui e garante que existe em "medidas" e no achivements.js
+const SERIES_INFINITAS = {
+  cliques:   { grupo: "cliques",  texto: "Clicar {n} vezes",                 fator: 10,   premio: 3 },
+  critTotal: { grupo: "cliques",  texto: "Dar {n} críticos",                 fator: 10,   premio: 3 },
+  mortes:    { grupo: "inimigos", texto: "Matar {n} inimigos",               fator: 10,   premio: 3 },
+  elites:    { grupo: "inimigos", texto: "Matar {n} elites",                 fator: 10,   premio: 3 },
+  vida:      { grupo: "inimigos", texto: "Matar um inimigo com {n}+ de vida", fator: 1000, premio: 3 },
+  bossTotal: { grupo: "boss",     texto: "Derrotar {n} bosses",              fator: 10,   premio: 3 },
+  dinheiro:  { grupo: "dinheiro", texto: "Ter {n} de dinheiro",              fator: 1000, premio: 3 },
+  premTer:   { grupo: "premium",  texto: "Ter {n} premium",                  fator: 10,   premio: 3 },
+  idleDps:   { grupo: "idle",     texto: "Chegar a {n}/s de idle",           fator: 10,   premio: 3 },
+  sessao:    { grupo: "idle",     texto: "Ter o jogo aberto {n}h seguidas",  fator: 2,    premio: 3 },
+  upgMesmo:  { grupo: "upgrades", texto: "Comprar {n} do mesmo upgrade",     fator: 2,    premio: 3 },
+};
+
+// cria o proximo escalao de cada serie infinita enquanto o ultimo estiver feito
+// (tambem recupera os escaloes de saves em que o jogador ja passou os que estao no achivements.js)
+// devolve true se criou algum
+function expandirSeries() {
+  let criou = false;
+  for (const base in SERIES_INFINITAS) {
+    const cfg = SERIES_INFINITAS[base];
+    const lista = conquistas.filter(c => c.id.split("_")[0] === base);
+    if (!lista.length) continue; // serie que nao existe no achivements.js
+    let ultima = lista[lista.length - 1];
+
+    // o limite de 100 e so seguranca contra um ciclo infinito (ex: se o valor medido fosse Infinity)
+    for (let i = 0; i < 100 && state.conquistas.includes(ultima.id); i++) {
+      const valor = Number(ultima.id.split("_")[1]) * cfg.fator;
+      if (!isFinite(valor)) break;
+      ultima = {
+        id: base + "_" + valor,
+        grupo: cfg.grupo,
+        premio: cfg.premio,
+        nome: cfg.texto.replace("{n}", formatarNumero(valor)),
+        check: () => medidas[base]() >= valor,
+      };
+      conquistas.push(ultima);
+      criou = true;
+    }
+  }
+  return criou;
 }
 
 // ---------- desenhar ----------
@@ -302,7 +360,9 @@ function linhaConquista(conquista, serie = null) {
   const atual = feita ? alvo : a;
   // data-serie / data-id servem para atualizarBarrasConquistas saber que linha e qual
   const atributo = serie ? `data-serie="${serie.base}"` : `data-id="${conquista.id}"`;
-  const infoSerie = serie ? `<small class="conq-serie">${serie.feitas}/${serie.total} concluídas</small>` : "";
+  // nas infinitas nao ha total, so diz quantas ja foram feitas
+  const textoFeitas = serie ? (serie.infinita ? serie.feitas + " concluídas" : serie.feitas + "/" + serie.total + " concluídas") : "";
+  const infoSerie = serie ? `<small class="conq-serie">${textoFeitas}</small>` : "";
   return `
     <div class="conq ${feita ? "feita" : ""}" ${atributo}>
       <span class="conq-caixa"></span>
@@ -318,6 +378,7 @@ function linhaConquista(conquista, serie = null) {
 
 // desenha a lista toda, agrupada por grupo, com a barra geral no topo
 function desenharConquistas(container) {
+  expandirSeries(); // garante que as series infinitas ja tem o escalao atual criado
   const feitas = conquistas.filter(c => state.conquistas.includes(c.id)).length;
   const grupos = [...new Set(conquistas.map(c => c.grupo))];
 
@@ -344,7 +405,7 @@ function desenharConquistas(container) {
 
     return `
       <section class="conq-grupo">
-        <h3><span>${grupo}</span><small>${feitasGrupo}/${doGrupo.length}</small></h3>
+        <h3><span>${renomear(grupo)}</span><small>${feitasGrupo}/${doGrupo.length}</small></h3>
         ${linhas}
       </section>`;
   }).join("");
@@ -380,13 +441,22 @@ function atualizarBarrasConquistas() {
 // substitui a antiga: agora mostra uma notificacao em vez do texto a subir
 function verificarConquistas() {
   let novas = false;
-  for (const conquista of conquistas) {
-    if (state.conquistas.includes(conquista.id) || !conquista.check()) continue;
-    state.conquistas.push(conquista.id);
-    state.premium += conquista.premio || 0;
-    notificar("Conquista obtida", conquista.nome + " (+" + conquista.premio + " premium)");
-    novas = true;
+  let mudou = true;
+
+  // repete ate nao haver nada novo: completar um escalao pode criar o seguinte (series infinitas),
+  // e esse pode ja estar cumprido (ex: depois de carregar um save adiantado)
+  while (mudou) {
+    mudou = expandirSeries();
+    for (const conquista of conquistas) {
+      if (state.conquistas.includes(conquista.id) || !conquista.check()) continue;
+      state.conquistas.push(conquista.id);
+      state.premium += conquista.premio || 0;
+      notificar("Conquista obtida", conquista.nome + " (+" + conquista.premio + " premium)");
+      novas = true;
+      mudou = true;
+    }
   }
+
   // com o separador aberto: se houve conquista nova redesenha (as series passam ao escalao seguinte), senao so atualiza as barras
   if (abaAtual === 3) {
     if (novas) desenharConquistas(porId("loja"));
