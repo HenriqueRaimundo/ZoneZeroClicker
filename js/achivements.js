@@ -17,6 +17,25 @@ const criarEscaloes = (grupo, idBase, valores, textoModelo, medirProgresso, prem
   })
 );
 
+//quantos personagens da lista ja tem
+//filtra pela lista em vez de usar o tamanho do array do save, porque o save traz uma entrada vazia "" que estragava a conta
+const contarPersonagens = () => personagens.filter(p => estaDesbloqueadoPers(p.id)).length;
+// o mesmo para os bangboos
+const contarBangboos = () => bangboos.filter(b => estaDesbloqueadoBangboo(b.id)).length;
+
+// nome de cada raridade no plural, usado no texto da conquista ("Ter todos os personagens raros")
+const nomesRaridade = { comum: "comuns", raro: "raros", epico: "épicos", lendario: "lendários", mitico: "míticos", secreto: "secretos" };
+
+// premio (em premium) de ter todos os personagens de cada raridade, quanto mais rara maior
+const premioRaridade = { comum: 3, raro: 5, epico: 8, lendario: 12, mitico: 20, secreto: 30 };
+
+// quantos personagens existem numa raridade
+const totalDaRaridade = raridade => personagens.filter(p => p.raridade === raridade).length;
+
+// quantos desses ja tens
+const temDaRaridade = raridade => personagens.filter(p => p.raridade === raridade && estaDesbloqueadoPers(p.id)).length;
+
+
 // os "check" usam sempre () => state... (e nao uma copia do valor) porque
 // carregar() substitui o objeto state, e uma copia fica desatualizada
 const conquistas = [
@@ -65,7 +84,7 @@ const conquistas = [
   // ---- upgrades ----
   { id: "upg1", grupo: "upgrades", nome: "Comprar o primeiro upgrade", premio: 1,
     check: () => Object.values(state.comprados).some(nivel => nivel > 0) },
-  ...criarEscaloes("upgrades", "upgMesmo", [10, 20, 30, 50], "Comprar {n} do mesmo upgrade",
+  ...criarEscaloes("upgrades", "upgMesmo", [10, 20, 30, 50, 100, 1000], "Comprar {n} do mesmo upgrade",
     () => Math.max(0, ...Object.values(state.comprados))),
   // so conta os upgrades que tem limite (os infinitos nunca chegam ao maximo)
   { id: "upgTodos", grupo: "upgrades", nome: "Ter todos os upgrades com limite no máximo", premio: 10,
@@ -73,8 +92,41 @@ const conquistas = [
 
   // ---- premium ----
   { id: "prem1",      grupo: "premium", nome: "Ganhar a primeira moeda premium",           premio: 1, check: () => state.premium >= 1 },
-  ...criarEscaloes("premium", "premTer", [100, 1000], "Ter {n} premium", () => state.premium),
+  ...criarEscaloes("premium", "premTer", [100, 1000, 100000, 1000000], "Ter {n} premium", () => state.premium),
   { id: "premNormal", grupo: "premium", nome: "Ter um drop de premium num inimigo normal", premio: 1, check: () => state.stats.premiumNormal },
+
+   // ---- personagens ----
+
+  // conquista soltas para o primeiro (o escalao so comeca em 5 para nao dizer "Ter 1 personagens")
+  { id: "pers1", grupo: "personagens", nome: "Obter o primeiro personagem", premio: 1, check: () => contarPersonagens() >= 1 },
+
+  // ter 5, 10, 25 e 50 personagens (cada uma da 2 de premio)
+  // o id fica "pers_5", "pers_10"... (a barra de progresso em interface.js le o numero a seguir ao "_")
+  ...criarEscaloes("personagens", "pers", [5, 10, 25, 50], "Ter {n} personagens", contarPersonagens, 2),
+
+  // uma conquista por raridade: ter todos os personagens dessa raridade
+  // usa "-" no id (e nao "_") para o interface.js nao a confundir com um escalao
+  ...Object.keys(nomesRaridade).map(raridade => ({
+    id: "persRaridade-" + raridade,
+    grupo: "personagens",
+    premio: premioRaridade[raridade],
+    nome: "Ter todos os personagens " + nomesRaridade[raridade],
+    // o "> 0" evita dar a conquista logo se uma raridade ainda nao tiver nenhum personagem
+    check: () => totalDaRaridade(raridade) > 0 && temDaRaridade(raridade) >= totalDaRaridade(raridade)
+  })),
+
+  // ter todos os personagens do jogo
+  { id: "persTodos", grupo: "personagens", nome: "Ter todos os personagens", premio: 50, check: () => contarPersonagens() >= personagens.length },
+
+  // ---- bangboos ----
+
+  // o primeiro bangboo (solto, pelo mesmo motivo do plural)
+  { id: "bang1", grupo: "bangboos", nome: "Obter o primeiro bangboo", premio: 1, check: () => contarBangboos() >= 1 },
+
+  // ter 5, 10 e 25 bangboos (ha menos bangboos do que personagens, por isso o escalao maximo e mais baixo)
+  ...criarEscaloes("bangboos", "bang", [5, 10, 25], "Ter {n} bangboos", contarBangboos, 2),
+  //ter todos os bangboos do jogo
+  { id: "bangTodos", grupo: "bangboos", nome: "Ter todos os bangboos", premio: 50, check: () => contarBangboos() >= bangboos.length},
 ];
 
 // percorre todas as conquistas e desbloqueia as que ja foram cumpridas

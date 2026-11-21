@@ -92,7 +92,6 @@ function atualizarLoja() {
 
 // ----- gambles -----
 // chances em %, da mais rara para a mais comum (tem de somar 100)
-const TAB_PERS = [["secreto", 0.1], ["mitico", 0.8], ["lendario", 3.1], ["epico", 6], ["raro", 25], ["comum", 65]];
 const TAB_BANGBOO = [["lendario", 1], ["epico", 9], ["raro", 40], ["comum", 50]];
 
 function sortear(lista, tabela) {
@@ -107,9 +106,24 @@ function sortear(lista, tabela) {
   return possiveis.length ? possiveis[Math.floor(Math.random() * possiveis.length)] : null;
 }
 
+// personagens: cada um e mais raro que o anterior da lista, o ultimo e o mais raro de todos
+// RARIDADE_DECAI = quanto a chance cai de um para o seguinte
+// (0.9 = cada um tem 90% da chance do anterior. mais perto de 1 = menos diferenca entre eles)
+const RARIDADE_DECAI = 0.9;
+
+function sortearPorPosicao(lista) {
+  const pesos = lista.map((_, i) => Math.pow(RARIDADE_DECAI, i));
+  let r = Math.random() * pesos.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < lista.length; i++) {
+    r -= pesos[i];
+    if (r < 0) return lista[i];
+  }
+  return lista[lista.length - 1];
+}
+
 // agora os rolls devolvem o que saiu (e se ja o tinhas), para a notificacao
 function rollPers() {
-  const item = sortear(personagens, TAB_PERS);
+  const item = sortearPorPosicao(personagens);
   if (!item) return null;
   const repetido = estaDesbloqueadoPers(item.id);
   desbloquearPersonagem(item.id);
@@ -213,7 +227,17 @@ const medidas = {
 const medidasSoltas = {
   crit10seq: [() => state.stats.melhorSeqCrit, 10],
   boss10seq: [() => state.stats.melhorSeqBoss, 10],
+  pers: contarPersonagens,  // escaloes "pers_5", "pers_10"...
+  bang: contarBangboos,     // escaloes "bang_5", "bang_10"...
 };
+
+// uma por raridade (ex: "persRaridade-raro" -> 2/3)
+Object.keys(nomesRaridade).forEach(raridade => {
+  medidasSoltas["persRaridade-" + raridade] = [() => temDaRaridade(raridade), totalDaRaridade(raridade)];
+});
+
+// ter todos os personagens
+medidasSoltas.persTodos = [contarPersonagens, personagens.length];
 
 // devolve [atual, alvo]. as sim/nao ficam 0/1
 function progresso(conquista) {
