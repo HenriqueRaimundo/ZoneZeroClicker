@@ -11,7 +11,7 @@ function loop(instanteAtual) {
   ultimoInstante = instanteAtual;
 
   // rendimento passivo
-  state.dinheiro += idlePorSegundo() * deltaTempo;
+  ganharDinheiro(idlePorSegundo() * deltaTempo);
   if (state.dpsMascotes > 0) aplicarDano(state.dpsMascotes * deltaTempo);
 
   // timer do boss: vai descendo e, se chegar a 0, falha o boss
