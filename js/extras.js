@@ -202,18 +202,18 @@ botaoPerfil.title = "perfil e estatísticas";
 document.body.appendChild(botaoPerfil);              // fica no canto superior esquerdo (ver css)
 porId("barraBotoes").prepend(botaoTema);            // o do tema fica na barra de baixo da coluna da direita
 
-// o modo escuro inverte as cores da pagina (funciona porque o visual e preto e branco)
-// e as imagens voltam a ser invertidas no css para ficarem normais. a escolha fica guardada a parte do save
+// o tema e uma paleta de cores no css (variaveis): o escuro e o normal e a classe "claro" no <html> troca os valores
+// a escolha fica guardada no localStorage, a parte do save
 function aplicarTema(escuro) {
-  document.documentElement.classList.toggle("escuro", escuro);
+  document.documentElement.classList.toggle("claro", !escuro);
   botaoTema.textContent = escuro ? "modo claro" : "modo escuro";
   try { localStorage.setItem("clickerTema", escuro ? "escuro" : "claro"); } catch (erro) {}
 }
-botaoTema.onclick = () => aplicarTema(!document.documentElement.classList.contains("escuro"));
+botaoTema.onclick = () => aplicarTema(document.documentElement.classList.contains("claro")); // se esta claro, passa a escuro
 
 let temaGuardado = null;
 try { temaGuardado = localStorage.getItem("clickerTema"); } catch (erro) {}
-aplicarTema(temaGuardado === "escuro");
+aplicarTema(temaGuardado !== "claro"); // escuro por defeito
 
 // painel que abre ao clicar no botao do perfil: nome, avatar (placeholder) e estatisticas
 const painel = document.createElement("div");

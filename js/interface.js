@@ -16,7 +16,12 @@ const renomear = texto => String(texto)
 // os numeros a subir tambem passam a usar os nomes novos
 const flutuanteBase = window.flutuante;
 // (se o jogador desligar os numeros nas opcoes, nao aparecem; as notificacoes nao sao afetadas)
-window.flutuante = (texto, x, y, cor) => { if (state.opcoes.numeros) flutuanteBase(renomear(texto), x, y, cor); };
+// as cores escritas no codigo (#000, #a60...) passam para as do tema, assim leem-se bem no escuro e no claro
+const CORES_TEMA = { "#000": "var(--texto)", "#a60": "var(--ouro)", "#06c": "var(--monos)", "#c00": "var(--perigo)" };
+window.flutuante = (texto, x, y, cor) => {
+  if (!state.opcoes.numeros) return;
+  flutuanteBase(renomear(texto), x, y, CORES_TEMA[cor] || cor || "var(--texto)");
+};
 
 // nomes dos separadores de gamble
 abas[1] = "Banner personagens";
@@ -330,6 +335,7 @@ function desenharIndex(cfg) {
 
     const titulo = document.createElement("h3");
     titulo.className = "seccao";
+    titulo.dataset.raridade = raridade; // o css pinta a seccao com a cor da raridade
     titulo.innerHTML = "<span>" + (nomesRaridade[raridade] || raridade) + "</span><small>" + tenho + "/" + daRaridade.length + "</small>";
     loja.appendChild(titulo);
 
@@ -340,6 +346,7 @@ function desenharIndex(cfg) {
       const b = document.createElement("button");
       b.className = "cartao3" + (tem ? "" : " bloqueado") + (cfg.equipado(item.id) ? " equipado" : "");
       b.disabled = !tem;
+      b.dataset.raridade = item.raridade; // o css pinta o topo do cartao com a cor da raridade
       // enquanto nao houver imagem, mostra um quadrado cinzento
       const imagem = tem && item.img ? "<img src='" + item.img + "' alt=''>" : "<div class='img'></div>";
       b.innerHTML = "<strong class='nome'>" + (tem ? item.nome : "???") + "</strong>" + imagem +

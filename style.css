@@ -1,80 +1,309 @@
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: Arial, sans-serif; font-size: 14px; background: #fff; color: #000; height: 100vh; overflow: hidden; user-select: none; }
-#jogo { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; height: 100vh; border: 2px solid #000; }
-.coluna { display: grid; grid-template-rows: 50px 1fr; position: relative; min-height: 0; }
-.coluna:nth-child(-n+2) { grid-template-rows: 50px 1fr 120px; }
-.coluna + .coluna { border-left: 2px solid #000; }
-.topo { display: flex; align-items: center; justify-content: space-around; border-bottom: 2px solid #000; padding: 0 6px; gap: 4px; }
-.fundo { border-top: 2px solid #000; padding: 10px; overflow: auto; }
-.fundo h4 { margin-bottom: 6px; font-weight: normal; }
-.fundo li { list-style: none; display: flex; justify-content: space-between; }
+/* ===================================================================
+   estilo do jogo (inspirado na estetica de ecras de tv/arcade: fundo escuro,
+   amarelo neon, cantos cortados e letras condensadas). tudo original, sem assets de nenhum jogo
+   as cores estao nas variaveis aqui em baixo: o modo claro so troca estes valores
+   =================================================================== */
+
+:root {
+  /* superficies */
+  --fundo: #09090b;
+  --painel: #121217;
+  --painel-2: #1b1b23;
+  --veu: rgba(9, 9, 11, .88);          /* por cima da fairy enquanto esta bloqueada */
+  --linha: #34343f;
+
+  /* texto */
+  --texto: #f4f4f4;
+  --texto-suave: #9b9bab;
+
+  /* acento (amarelo neon). "sobre-acento" e a cor do texto quando o fundo e o acento */
+  --acento: #e6ff00;
+  --acento-txt: #e6ff00;
+  --sobre-acento: #0a0a0a;
+
+  /* moedas e estados */
+  --ouro: #ffc933;      /* polys */
+  --monos: #3fd0ff;     /* monos */
+  --perigo: #ff3b3b;    /* vida, critico, falhas */
+
+  /* raridades */
+  --comum: #9b9bab;
+  --raro: #3fa9ff;
+  --epico: #b36bff;
+  --lendario: #ffb800;
+  --mitico: #ff4d6d;
+  --secreto: #e6ff00;
+
+  --recorte: 10px;      /* tamanho dos cantos cortados */
+  --fonte: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
+  --fonte-corpo: "Barlow", "Segoe UI", Arial, sans-serif;
+}
+
+/* modo claro: so troca as cores (a classe "claro" e posta no <html> pelo botao do tema) */
+html.claro {
+  --fundo: #e9e9e2;
+  --painel: #ffffff;
+  --painel-2: #f1f1ea;
+  --veu: rgba(233, 233, 226, .9);
+  --linha: #b9b9ae;
+  --texto: #111111;
+  --texto-suave: #5b5b66;
+  --acento: #d6f000;
+  --acento-txt: #4d5c00;
+  --ouro: #b07800;
+  --monos: #0a7fb0;
+  --perigo: #d10000;
+  --comum: #6c6c78;
+  --raro: #1d7fe0;
+  --epico: #8a3dff;
+  --lendario: #c27d00;
+  --mitico: #d81f45;
+  --secreto: #6f7f00;
+}
+
+/* cada elemento com data-raridade fica com a cor dessa raridade em --cr */
+[data-raridade="comum"] { --cr: var(--comum); }
+[data-raridade="raro"] { --cr: var(--raro); }
+[data-raridade="epico"] { --cr: var(--epico); }
+[data-raridade="lendario"] { --cr: var(--lendario); }
+[data-raridade="mitico"] { --cr: var(--mitico); }
+[data-raridade="secreto"] { --cr: var(--secreto); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
+
+body {
+  font-family: var(--fonte-corpo);
+  font-size: 14px;
+  background: var(--fundo);
+  color: var(--texto);
+  height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+/* riscas diagonais muito subtis no fundo */
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(135deg, transparent 0 14px, rgba(255, 255, 255, .02) 14px 15px);
+}
+html.claro body::before { background: repeating-linear-gradient(135deg, transparent 0 14px, rgba(0, 0, 0, .03) 14px 15px); }
+
+h2, h3, h4 { font-family: var(--fonte); text-transform: uppercase; letter-spacing: .08em; }
+
+/* ---------- layout das 3 colunas ---------- */
+#jogo { position: relative; display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 8px; height: 100vh; padding: 8px; }
+/* linhas de scan de tv por cima de tudo (so no escuro) */
+#jogo::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 30; opacity: .45;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px);
+}
+html.claro #jogo::after { display: none; }
+
+.coluna {
+  position: relative; display: grid; grid-template-rows: 54px 1fr; min-height: 0;
+  background: var(--painel); border: 1px solid var(--linha);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); /* cantos cortados */
+}
+.coluna:nth-child(2) { grid-template-rows: 54px 1fr 120px; }
+#colIdle { grid-template-rows: auto 1fr auto; }
+#colLojas { grid-template-rows: 54px 1fr auto; }
+
+.topo { display: flex; align-items: center; justify-content: space-around; gap: 6px; padding: 0 8px; background: var(--painel-2); border-bottom: 2px solid var(--acento); }
 .centro { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; overflow: hidden; min-height: 0; }
+.fundo { padding: 10px; overflow: auto; background: var(--painel-2); border-top: 1px solid var(--linha); }
+.fundo h4 { margin-bottom: 6px; color: var(--texto-suave); font-weight: 600; }
 
-button { font: inherit; background: #fff; border: 1px solid #000; padding: 4px 8px; cursor: pointer; }
-button:hover:not(:disabled) { background: #eee; }
-button:disabled { color: #999; border-color: #999; cursor: default; }
-button.ativo, button.ativo:disabled { background: #000; color: #fff; border-color: #000; }
+/* ---------- botoes ---------- */
+button {
+  font-family: var(--fonte); font-size: 15px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--texto); background: var(--painel-2); border: 1px solid var(--linha); padding: 6px 12px; cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  transition: background .12s, color .12s, border-color .12s, transform .08s;
+}
+button:hover:not(:disabled) { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: default; }
+button.ativo, button.ativo:disabled { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); opacity: 1; }
+small { text-transform: none; font-family: var(--fonte-corpo); letter-spacing: 0; font-weight: 400; }
 
-#bloqueio { position: absolute; left: 0; right: 0; top: 50px; bottom: 0; background: rgba(255,255,255,.92); display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.6; color: #666; z-index: 10; }
-#bloqueio.livre { display: none; }
+/* ---------- coluna da esquerda: moedas, taxa passiva, fairy e roleta ---------- */
+.cabecalho { padding: 8px 8px 8px 52px; background: var(--painel-2); border-bottom: 2px solid var(--acento); } /* 52px a esquerda: espaco para o perfil */
+.cabecalho .moedas { display: flex; gap: 16px; font-family: var(--fonte); font-size: 22px; letter-spacing: .04em; text-transform: uppercase; }
+.cabecalho .moedas b { font-variant-numeric: tabular-nums; }
+#dinheiro { color: var(--ouro); }
+#premium { color: var(--monos); }
+#taxaPassiva { font-family: var(--fonte); font-size: 17px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--acento-txt); }
+#buffAtivo { min-height: 14px; font-size: 12px; font-weight: 600; color: var(--ouro); }
+#listaIdle { list-style: none; margin-top: 4px; font-size: 12px; color: var(--texto-suave); }
+#listaIdle li { display: flex; justify-content: space-between; gap: 8px; }
 
-#fairy { width: 100px; height: 100px; border: 2px solid #000; border-radius: 50%; animation: flutuar 3s ease-in-out infinite; }
+#colIdle .centro { padding-top: 60px; }  /* a fairy fica um pouco mais para baixo */
+#fairy {
+  width: 110px; height: 110px; border-radius: 50%; border: 3px solid var(--acento);
+  background: radial-gradient(circle at 35% 30%, rgba(230, 255, 0, .35), transparent 60%), var(--painel-2);
+  box-shadow: 0 0 24px rgba(230, 255, 0, .25);
+  animation: flutuar 3s ease-in-out infinite;
+}
 @keyframes flutuar { 50% { transform: translateY(-10px); } }
 
-#inimigo { width: 110px; height: 110px; background: #999; border: 2px solid #000; cursor: pointer; }
+/* o bloqueio fica por cima da fairy (as moedas ficam sempre visiveis) */
+#bloqueio {
+  position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.7;
+  font-family: var(--fonte); font-size: 18px; letter-spacing: .1em; text-transform: uppercase; color: var(--texto-suave);
+  background: repeating-linear-gradient(45deg, transparent 0 12px, rgba(230, 255, 0, .05) 12px 24px), var(--veu);
+}
+#bloqueio.livre { display: none; }
+
+#roleta { min-height: 130px; display: flex; flex-direction: column; gap: 6px; }
+.roleta-apostas { display: flex; gap: 4px; }
+.roleta-apostas button { flex: 1; font-size: 13px; padding: 2px; }
+#girarRoleta { padding: 7px; }
+#resultadoRoleta { font-size: 12px; color: var(--texto-suave); min-height: 28px; }
+
+/* ---------- coluna do centro: combate ---------- */
+#zonas { flex-wrap: wrap; }
+#zonas button { font-size: 13px; padding: 3px 8px; line-height: 1.2; }
+#zonas small { font-size: 11px; opacity: .8; }
+
+#infoInimigo { font-family: var(--fonte); font-size: 16px; letter-spacing: .15em; text-transform: uppercase; color: var(--texto-suave); }
+#combo { height: 20px; font-family: var(--fonte); font-size: 18px; font-weight: 700; letter-spacing: .05em; color: var(--acento-txt); }
+#timerBoss { height: 18px; font-family: var(--fonte); font-size: 16px; letter-spacing: .05em; color: var(--perigo); font-variant-numeric: tabular-nums; }
+
+/* barra de vida com os lados inclinados e riscas */
+#barraVida {
+  position: relative; width: 72%; height: 24px; background: #2a0d0d; border: 1px solid var(--linha);
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+html.claro #barraVida { background: #f0c9c9; }
+#vida { height: 100%; width: 100%; transition: width .1s; background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .2) 0 6px, transparent 6px 12px), var(--perigo); }
+#textoVida { position: absolute; inset: 0; text-align: center; font-family: var(--fonte); font-size: 15px; font-weight: 600; line-height: 24px; color: #fff; text-shadow: 0 0 3px #000; font-variant-numeric: tabular-nums; }
+
+/* o inimigo (cubo placeholder): muda de cor conforme o tipo */
+#inimigo {
+  width: 120px; height: 120px; cursor: pointer; transition: transform .05s;
+  background: linear-gradient(145deg, #5d5d68, #2a2a32); border: 3px solid var(--texto);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+}
 #inimigo:active { transform: scale(.95); }
-#inimigo.elite { background: #666; }
-#inimigo.boss { background: #333; width: 150px; height: 150px; }
-#barraVida { width: 70%; height: 20px; border: 2px solid #000; position: relative; }
-#vida { height: 100%; width: 100%; background: #c00; }
-#textoVida { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 16px; }
-#timerBoss { height: 16px; }
+#inimigo.elite { background: linear-gradient(145deg, #8c4bd6, #3b1a66); border-color: var(--epico); }
+#inimigo.boss { width: 160px; height: 160px; background: linear-gradient(145deg, #d63a3a, #5a1010); border-color: var(--perigo); }
+#inimigo.dourado { background: linear-gradient(145deg, #ffd84a, #b07a00); border-color: var(--lendario); animation: pulsar 0.8s ease-in-out infinite; }
+@keyframes pulsar { 50% { transform: scale(1.08); } }
 
-.loja { overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-.item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px; border: 1px solid #000; }
-.item small { display: block; color: #555; }
-#abas button { flex: 1; font-size: 12px; padding: 4px 2px; }
+#btnBoss { position: absolute; right: 10px; bottom: 10px; }
 
-.flutuante { position: absolute; pointer-events: none; animation: subir 1s linear forwards; z-index: 5; }
+/* ---------- coluna da direita: lojas ---------- */
+#abas button { flex: 1 1 0; min-width: 0; font-size: 12px; letter-spacing: .01em; padding: 4px 1px; line-height: 1.15; } /* todas do mesmo tamanho; letras mais juntas para os nomes longos caberem */
+.loja { display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow-y: auto; }
+.grade { display: grid; gap: 6px; }
+.g2 { grid-template-columns: repeat(2, 1fr); }
+.g3 { grid-template-columns: repeat(3, 1fr); }
+
+.item, .slots { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; background: var(--painel-2); border: 1px solid var(--linha); }
+.item small { display: block; color: var(--texto-suave); }
+
+/* upgrades: cartao grande (compra 1) + botao max por baixo */
+.cartao { display: flex; flex-direction: column; gap: 4px; min-height: 130px; }
+.cartao-comprar { flex: 1; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 8px; text-align: left; }
+.cartao-comprar strong { font-size: 15px; }
+.cartao-comprar small { flex: 1; color: var(--texto-suave); }
+.cartao-comprar .preco { font-size: 20px; color: var(--ouro); font-variant-numeric: tabular-nums; }
+.cartao-comprar:hover:not(:disabled), .cartao3:hover:not(:disabled) { background: var(--painel-2); color: var(--texto); border-color: var(--acento); }
+.cartao-max { font-size: 13px; padding: 3px; }
+
+/* barra de progresso (para comprar / das conquistas) */
+.barra { height: 8px; border: 1px solid var(--linha); background: var(--fundo); }
+.barra div { height: 100%; width: 0; background: repeating-linear-gradient(45deg, rgba(0, 0, 0, .25) 0 4px, transparent 4px 8px), var(--acento); }
+
+/* banner do gamble */
+.banner { margin-bottom: 4px; padding: 14px 10px; text-align: center; background: var(--painel-2); border: 1px solid var(--linha); border-top: 3px solid var(--acento); }
+.banner h2 { font-size: 38px; line-height: 1; letter-spacing: .12em; }
+.banner p { margin: 6px 0 12px; font-size: 15px; color: var(--texto-suave); }
+.gamble { width: 100%; padding: 14px; font-size: 20px; background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
+.gamble:hover:not(:disabled) { background: var(--texto); border-color: var(--texto); }
+.pity { display: block; margin-top: 8px; font-size: 11px; color: var(--texto-suave); }
+
+/* filtros e seccoes por raridade */
+.filtro { display: flex; gap: 4px; }
+.filtro button { flex: 1; font-size: 13px; padding: 3px 4px; }
+.seccao { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding: 2px 0 2px 8px; border-left: 4px solid var(--cr, var(--linha)); border-bottom: 1px solid var(--linha); font-size: 15px; color: var(--cr, var(--texto)); }
+.seccao small { color: var(--texto-suave); }
+
+/* cartoes do index de personagens e bangboos */
+.cartao3 { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-height: 150px; padding: 6px; text-align: left; border-top: 3px solid var(--cr, var(--linha)); }
+.cartao3 .nome { font-size: 14px; text-align: left; }
+.cartao3 .img, .cartao3 img { width: 56px; height: 56px; margin: 0 auto; object-fit: contain; image-rendering: pixelated; }
+.cartao3 .img { background: repeating-linear-gradient(45deg, transparent 0 5px, rgba(255, 255, 255, .06) 5px 10px), var(--fundo); border: 1px solid var(--linha); }
+.cartao3 .buffs { margin-top: auto; font-size: 11px; line-height: 1.3; color: var(--texto-suave); }
+.cartao3 .chance { font-size: 11px; color: var(--cr, var(--texto-suave)); }
+.cartao3.equipado { box-shadow: inset 0 0 0 2px var(--acento); }
+.cartao3.bloqueado { filter: grayscale(1); opacity: .55; }
+
+/* ---------- conquistas ---------- */
+.conq-topo { margin-bottom: 4px; }
+.conq-topo-texto { display: flex; justify-content: space-between; margin-bottom: 6px; font-family: var(--fonte); font-size: 17px; letter-spacing: .06em; text-transform: uppercase; }
+.conq-barra { height: 8px; border: 1px solid var(--linha); background: var(--fundo); }
+.conq-barra div { height: 100%; background: var(--acento); transition: width .3s; }
+
+.conq-grupo { margin-bottom: 14px; }
+.conq-grupo h3 { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; padding-bottom: 3px; border-bottom: 1px solid var(--linha); font-size: 14px; color: var(--acento-txt); }
+.conq-grupo h3 small { color: var(--texto-suave); }
+
+.conq { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; padding: 7px 10px; background: var(--painel-2); border: 1px solid var(--linha); color: var(--texto-suave); }
+.conq.feita { color: var(--texto); border-left: 4px solid var(--acento); }
+.conq-meio { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.conq-bar { height: 6px; background: var(--fundo); }
+.conq-bar div { height: 100%; background: var(--acento); }
+.conq-num { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.conq-serie { font-size: 11px; opacity: .8; }
+.conq-premio { font-size: 12px; white-space: nowrap; color: var(--monos); }
+.conq-caixa { position: relative; flex: 0 0 18px; height: 18px; border: 2px solid var(--linha); }
+.conq.feita .conq-caixa { background: var(--acento); border-color: var(--acento); }
+.conq.feita .conq-caixa::after { content: ""; position: absolute; left: 4px; top: 0; width: 5px; height: 9px; border: solid var(--sobre-acento); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+/* ---------- barra de baixo da coluna da direita (tema, numeros, som, reiniciar) ---------- */
+.barra-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; background: var(--painel-2); border-top: 1px solid var(--linha); }
+.barra-botoes button { font-size: 13px; padding: 4px 8px; }
+.volume { width: 80px; accent-color: var(--acento); }
+
+/* ---------- perfil (canto superior esquerdo) ---------- */
+#botaoPerfil { position: fixed; top: 10px; left: 10px; z-index: 60; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 2px solid var(--acento); font-size: 18px; clip-path: none; }
+#painelPerfil { display: none; position: fixed; top: 52px; left: 10px; z-index: 60; width: 300px; max-height: 80vh; overflow-y: auto; padding: 10px 12px; background: var(--painel); border: 1px solid var(--linha); border-top: 3px solid var(--acento); }
+#painelPerfil.aberto { display: block; }
+#painelPerfil h3 { margin: 8px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--linha); font-size: 14px; color: var(--acento-txt); }
+.perfil-linha { display: flex; align-items: center; gap: 10px; }
+.avatar-grande { flex: 0 0 64px; height: 64px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--acento); border-radius: 50%; background: var(--painel-2); font-family: var(--fonte); font-size: 28px; font-weight: 700; }
+.perfil-form { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.perfil-form input { width: 100%; padding: 4px 6px; font: inherit; color: var(--texto); background: var(--fundo); border: 1px solid var(--linha); }
+.perfil-form small { color: var(--texto-suave); }
+#listaStats { list-style: none; }
+#listaStats li { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dotted var(--linha); }
+
+/* ---------- caixa de confirmacao do reset ---------- */
+#caixaReset { display: none; position: fixed; inset: 0; z-index: 100; align-items: center; justify-content: center; background: rgba(0, 0, 0, .6); }
+#caixaReset.aberta { display: flex; }
+#caixaReset .caixa { width: 340px; padding: 16px; background: var(--painel); border: 1px solid var(--linha); border-top: 3px solid var(--perigo); }
+#caixaReset b { font-family: var(--fonte); font-size: 20px; letter-spacing: .06em; text-transform: uppercase; }
+#caixaReset p { margin: 8px 0 14px; line-height: 1.4; color: var(--texto-suave); }
+#caixaReset .botoes { display: flex; justify-content: flex-end; gap: 8px; }
+#resetConfirmar { background: var(--perigo); color: #fff; border-color: var(--perigo); }
+
+/* ---------- notificacoes, numeros flutuantes e estrela dourada ---------- */
+#notificacoes { position: fixed; top: 56px; right: 10px; z-index: 90; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.notificacao { min-width: 230px; max-width: 330px; padding: 8px 12px; background: var(--painel); border: 1px solid var(--linha); border-left: 4px solid var(--acento); animation: entra .2s ease-out; }
+.notificacao b { display: block; margin-bottom: 2px; font-family: var(--fonte); font-size: 16px; letter-spacing: .05em; text-transform: uppercase; color: var(--acento-txt); }
+.notificacao.sai { opacity: 0; transition: opacity .4s; }
+@keyframes entra { from { transform: translateX(30px); opacity: 0; } }
+
+.flutuante { position: absolute; z-index: 80; pointer-events: none; font-family: var(--fonte); font-size: 20px; font-weight: 700; letter-spacing: .03em; text-shadow: 0 0 4px rgba(0, 0, 0, .8); animation: subir 1s linear forwards; }
 @keyframes subir { to { transform: translateY(-50px); opacity: 0; } }
 
-@media (prefers-reduced-motion: reduce) { #fairy { animation: none; } }
-@media (max-width: 800px) { body { overflow: auto; } #jogo { grid-template-columns: 1fr; height: auto; } .coluna { min-height: 420px; } .coluna + .coluna { border-left: 0; border-top: 2px solid #000; } }
+#estrelaDourada { position: fixed; z-index: 70; width: 54px; height: 54px; padding: 0; border-radius: 50%; border: 2px solid var(--texto); clip-path: none; background: var(--lendario); color: #111; font-size: 30px; line-height: 1; box-shadow: 0 0 20px rgba(255, 184, 0, .7); animation: pulsar 1s ease-in-out infinite; }
 
-#btnBoss { position: absolute; right: 8px; bottom: 8px; }
-#zonas { flex-wrap: wrap; }
-#zonas button { font-size: 12px; padding: 2px 6px; }
-#zonas small { font-size: 11px; }
-
-#btnReset { position: fixed; right: 8px; bottom: 8px; z-index: 20; font-size: 12px; }
-
-.conq-topo { margin-bottom: 14px; }
-.conq-topo-texto { display: flex; justify-content: space-between; margin-bottom: 6px; }
-.conq-barra { height: 8px; border-radius: 4px; background: rgba(128,128,128,.25); overflow: hidden; }
-.conq-barra div { height: 100%; background: #3a9d5d; transition: width .3s; }
-
-.conq-grupo { margin-bottom: 16px; }
-.conq-grupo h3 {
-  display: flex; justify-content: space-between; align-items: baseline;
-  margin: 0 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; opacity: .8;
-}
-.conq-grupo h3 small { font-weight: normal; }
-
-.conq {
-  display: flex; align-items: center; gap: 10px;
-  padding: 8px 10px; margin-bottom: 4px;
-  border: 1px solid rgba(128,128,128,.3); border-radius: 6px; opacity: .65;
-}
-.conq.feita { opacity: 1; border-color: #3a9d5d; background: rgba(58,157,93,.08); }
-.conq-nome { flex: 1; }
-.conq-premio { font-size: 12px; opacity: .7; white-space: nowrap; }
-
-.conq-caixa {
-  position: relative; flex: 0 0 20px; height: 20px; box-sizing: border-box;
-  border: 2px solid rgba(128,128,128,.6); border-radius: 4px;
-}
-.conq.feita .conq-caixa { background: #3a9d5d; border-color: #3a9d5d; }
-.conq.feita .conq-caixa::after {
-  content: ""; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px;
-  border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+/* ---------- acessibilidade e ecras pequenos ---------- */
+@media (prefers-reduced-motion: reduce) { #fairy, #estrelaDourada, #inimigo.dourado { animation: none; } }
+@media (max-width: 800px) {
+  body { overflow: auto; }
+  #jogo { grid-template-columns: 1fr; height: auto; }
+  .coluna { min-height: 420px; }
 }
