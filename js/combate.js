@@ -227,12 +227,12 @@ function idleDamageEnemies() {
   // posicao do inimigo, usada para mostrar o dano (fica guardada quando a funcao e chamada)
   const retangulo = document.getElementById("inimigo").getBoundingClientRect();
   // o bangboo pode acelerar os ataques (velocidade 0.10 = 10% mais rapido)
-  const intervaloMs = personagem.speed / (1 + (getBangboo()?.velocidade || 0));
+  const intervaloMs = intervaloDoPersonagem(personagem); // com os upgrades de treino e o bangboo (balanco.js)
 
   idIntervaloAtaque = setInterval(() => {
       const multiplicadorCritico = processarCritico();
       const foiCritico = multiplicadorCritico > 1;
-      const danoBase = personagem.dano * multiplicadorCritico;
+      const danoBase = danoDoPersonagem(personagem) * multiplicadorCritico;
 
       darDinheiroPorAtaque(danoBase);
       const danoCausado = aplicarDano(danoBase);

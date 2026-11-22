@@ -116,14 +116,14 @@ const multPrestigio = () => 1 + state.prestigio.estrelas * PRESTIGIO_BONUS;
 // (0 se ainda nao chegou a meta)
 const ganhoPrestigio = () => state.polysRun < PRESTIGIO_META ? 0 : Math.floor(Math.sqrt(state.polysRun / PRESTIGIO_META));
 
-// recomeca o jogo mas guarda as estrelas. fica: premium, personagens, bangboos, conquistas, stats, pity e opcoes
+// recomeca o jogo mas guarda as estrelas. fica: premium, personagens, bangboos, conquistas, stats, pity, opcoes e perfil
 function fazerPrestigio() {
   const ganho = ganhoPrestigio();
   if (ganho < 1 || !confirm("recomecar e ganhar " + ganho + " estrelas?")) return;
 
   const novo = estadoInicial();
   const manter = ["premium", "personagemAtual", "personagensDesbloqueados", "bangbooAtual", "bangboosDesbloqueados",
-                  "bangboosEquipados", "slotsBangboo", "conquistas", "stats", "pity", "opcoes"];
+                  "bangboosEquipados", "slotsBangboo", "conquistas", "stats", "pity", "opcoes", "perfil"];
   manter.forEach(chave => novo[chave] = state[chave]);
 
   novo.prestigio = { estrelas: state.prestigio.estrelas + ganho, vezes: state.prestigio.vezes + 1 };
@@ -224,10 +224,12 @@ painel.innerHTML = `
     <div class="avatar-grande">?</div>
     <div class="perfil-form">
       <label>nome <input id="inputNome" maxlength="16"></label>
-      <small>avatar: em breve (escolher foto)</small>
+      <small>foto: escolhe um dos teus personagens</small>
       <button id="guardarPerfil">guardar</button>
     </div>
   </div>
+  <div id="gradeAvatares"></div>
+  <button id="semFoto">usar a inicial do nome</button>
   <h3>Estatísticas</h3>
   <ul id="listaStats"></ul>`;
 document.body.appendChild(painel);
@@ -257,14 +259,14 @@ function atualizarPainel() {
   ];
   porId("listaStats").innerHTML = linhas.map(([nome, valor]) => "<li><span>" + nome + "</span><b>" + valor + "</b></li>").join("");
 
-  const inicial = (state.perfil.nome || "?").charAt(0).toUpperCase();
-  botaoPerfil.textContent = inicial;
-  painel.querySelector(".avatar-grande").textContent = inicial;
+  atualizarAvatar(); // foto (ou inicial) no botao e no painel
+  if (painel.classList.contains("aberto")) desenharAvatares();
 }
 
 botaoPerfil.onclick = () => {
   painel.classList.toggle("aberto");
   porId("inputNome").value = state.perfil.nome; // so preenche ao abrir, para nao apagar o que se esta a escrever
+  desenharAvatares(true);
   atualizarPainel();
 };
 porId("guardarPerfil").onclick = () => {
@@ -308,4 +310,98 @@ porId("resetConfirmar").onclick = () => {
   aReiniciar = true; // flag do main.js: impede que o save ao fechar volte a gravar o progresso
   localStorage.removeItem("clickerSave2");
   location.reload();
+};
+
+// ================= foto de perfil (uma das imagens dos personagens que ja tens) =================
+
+// o personagem escolhido para a foto (undefined se nao ha, ou se um save antigo tinha um numero em vez de um id)
+const personagemAvatar = () => personagens.find(p => p.id === state.perfil.avatar && p.img);
+
+// poe a foto (ou a inicial do nome) no botao e no painel. so mexe quando algo muda, senao a imagem piscava a cada segundo
+let ultimaChaveAvatar = "";
+function atualizarAvatar() {
+  const personagem = personagemAvatar();
+  const inicial = (state.perfil.nome || "?").charAt(0).toUpperCase();
+  const chave = (personagem ? personagem.id : "") + "|" + inicial;
+  if (chave === ultimaChaveAvatar) return;
+  ultimaChaveAvatar = chave;
+
+  const conteudo = personagem ? "<img src='" + personagem.img + "' alt=''>" : inicial;
+  botaoPerfil.innerHTML = conteudo;
+  painel.querySelector(".avatar-grande").innerHTML = conteudo;
+}
+
+// grade com os personagens desbloqueados que tem imagem, clicar num escolhe-o para a foto
+// (so e redesenhada quando muda a lista ou a escolha, para nao perder o scroll nem os cliques)
+let ultimaChaveGrade = "";
+function desenharAvatares(forcar = false) {
+  const disponiveis = personagens.filter(p => p.img && estaDesbloqueadoPers(p.id));
+  const chave = disponiveis.map(p => p.id).join(",") + "|" + state.perfil.avatar;
+  if (!forcar && chave === ultimaChaveGrade) return;
+  ultimaChaveGrade = chave;
+
+  const grade = porId("gradeAvatares");
+  grade.innerHTML = "";
+  if (!disponiveis.length) {
+    grade.innerHTML = "<small style='grid-column: 1 / -1'>ainda não tens personagens com foto</small>";
+    return;
+  }
+  disponiveis.forEach(personagem => {
+    const botao = document.createElement("button");
+    botao.className = "avatar-opcao" + (personagem.id === state.perfil.avatar ? " selecionado" : "");
+    botao.title = personagem.nome;
+    botao.innerHTML = "<img src='" + personagem.img + "' alt=''>";
+    botao.onclick = () => {
+      state.perfil.avatar = personagem.id;
+      atualizarAvatar();
+      desenharAvatares(true);
+    };
+    grade.appendChild(botao);
+  });
+}
+
+porId("semFoto").onclick = () => {
+  state.perfil.avatar = "";
+  atualizarAvatar();
+  desenharAvatares(true);
+};
+
+// ================= botoes de teste (apagar quando o jogo estiver pronto) =================
+// ficam na barra de baixo da coluna da direita, numa linha propria
+
+// "infinitos": enquanto estiver ligado, o saldo e reposto para um valor enorme (um Infinity a serio estragava as contas)
+const testeInfinito = { polys: false, monos: false };
+
+const caixaTestes = document.createElement("div");
+caixaTestes.className = "testes";
+const botaoPolysInf = document.createElement("button");
+const botaoMonosInf = document.createElement("button");
+const botaoTudo = document.createElement("button");
+botaoTudo.textContent = "desbloquear todos";
+caixaTestes.append("teste:", botaoPolysInf, botaoMonosInf, botaoTudo);
+porId("barraBotoes").append(caixaTestes);
+
+function textoTestes() {
+  botaoPolysInf.textContent = "polys infinitos: " + (testeInfinito.polys ? "sim" : "não");
+  botaoMonosInf.textContent = "monos infinitos: " + (testeInfinito.monos ? "sim" : "não");
+  botaoPolysInf.classList.toggle("ativo", testeInfinito.polys);
+  botaoMonosInf.classList.toggle("ativo", testeInfinito.monos);
+}
+botaoPolysInf.onclick = () => { testeInfinito.polys = !testeInfinito.polys; textoTestes(); };
+botaoMonosInf.onclick = () => { testeInfinito.monos = !testeInfinito.monos; textoTestes(); };
+textoTestes();
+
+// repoe o saldo 10 vezes por segundo
+setInterval(() => {
+  if (testeInfinito.polys && state.dinheiro < 1e15) state.dinheiro = 1e15;
+  if (testeInfinito.monos && state.premium < 1e12) state.premium = 1e12;
+}, 100);
+
+// desbloqueia todos os personagens e bangboos (e redesenha a lista se estiver aberta)
+botaoTudo.onclick = () => {
+  personagens.forEach(p => desbloquearPersonagem(p.id));
+  bangboos.forEach(b => desbloquearBangboo(b.id));
+  if (abaAtual === 1) desenharPers();
+  else if (abaAtual === 2) desenharBangboos();
+  notificar("Teste", "todos os personagens e bangboos desbloqueados");
 };

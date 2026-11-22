@@ -7,9 +7,13 @@ const estadoInicial = () => ({
 
   // atributos
   danoClique: 1, multClique: 1, crit: 0, tempoBoss: 30, dropPremium: 0.01,
+  persDano: 0, persVelocidade: 0, // bonus dos upgrades de treino dos personagens (ver balanco.js)
 
   // idle
-  idleDesbloqueado: false, idleBase: 0, multIdle: 1,
+  idleDesbloqueado: false, idleBase: 0, multIdle: 1, // (estes tres sao da Azur, a primeira fairy)
+  // as outras fairies (ver fairies.js) e a fairy cujo tema esta ativo
+  fairies: { ember: { comprada: false, base: 0, mult: 1 }, crimson: { comprada: false, base: 0, mult: 1 }, umbra: { comprada: false, base: 0, mult: 1 } },
+  temaFairy: "azur",
   dpsMascotes: 0, // ainda nao ha mascotes, fica a 0
 
   // zonas e bosses
@@ -42,7 +46,7 @@ const estadoInicial = () => ({
   opcoes: { numeros: true }, // numeros flutuantes ligados/desligados
 
   // perfil do jogador
-  perfil: { nome: "Jogador", avatar: 0 }, // avatar e o numero da foto (ainda e so um placeholder)
+  perfil: { nome: "Jogador", avatar: "" }, // avatar = id do personagem escolhido para a foto ("" = usa a inicial do nome)
 
   // conquistas: ids das que ja foram obtidas + contadores que as conquistas usam
   conquistas: [],
@@ -87,6 +91,8 @@ function carregar() {
   ["pers", "bang"].forEach(chave => {
     state.pity[chave] = { ...estadoInicial().pity[chave], ...state.pity[chave] };
   });
+  state.fairies = { ...estadoInicial().fairies, ...state.fairies };
+  if (!FAIRIES.some(f => f.id === state.temaFairy)) state.temaFairy = "azur";
 
   // progresso offline: 50% do idle, maximo 8h
   const segundos = Math.min((Date.now() - state.ultimoSave) / 1000, 8 * 3600);
@@ -115,7 +121,8 @@ function ganharPremium(valor) {
   state.stats.totalMonos += valor;
 }
 
-const idlePorSegundo = () => state.idleBase * state.multIdle * multPrestigio(); // multPrestigio esta no extras.js
+// soma das 4 fairies (ver fairies.js) com o bonus do prestigio (multPrestigio esta no extras.js)
+const idlePorSegundo = () => FAIRIES.reduce((total, f) => total + producaoFairy(f.id), 0) * multPrestigio();
 
 const estaDesbloqueadoPers = id => state.personagensDesbloqueados.includes(id);
 const estaDesbloqueadoBangboo = id => state.bangboosDesbloqueados.includes(id);

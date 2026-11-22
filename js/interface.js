@@ -11,7 +11,8 @@ const NOME_PREMIUM = "monos";
 // troca as palavras antigas pelas novas num texto qualquer
 const renomear = texto => String(texto)
   .replace(/\bdinheiros?\b/gi, NOME_DINHEIRO)
-  .replace(/\bpremium\b/gi, NOME_PREMIUM);
+  .replace(/\bpremium\b/gi, NOME_PREMIUM)
+  .replace(/\bfairy\b/gi, "Azur"); // os textos antigos que dizem "fairy" eram da primeira, a Azur
 
 // os numeros a subir tambem passam a usar os nomes novos
 const flutuanteBase = window.flutuante;
@@ -45,7 +46,7 @@ function notificar(titulo, texto = "") {
 
 // quantos niveis de um upgrade se conseguem comprar agora com o dinheiro que se tem (respeita o limite)
 function niveisPossiveis(upgrade) {
-  if (upgrade.idle && !state.idleDesbloqueado) return 0;
+  if (upgradeBloqueado(upgrade)) return 0;
   let dinheiro = state.dinheiro;
   let nivelAtual = nivel(upgrade);
   let niveis = 0;
@@ -86,7 +87,7 @@ function cartaoUpgrade(grade, id, titulo, desc, custoNum, noMax, aoComprar, upgr
   const comprar = document.createElement("button");
   comprar.className = "cartao-comprar";
   comprar.innerHTML = "<strong>" + renomear(titulo) + "</strong><small>" + renomear(desc) + "</small>" +
-    "<span class='preco'>" + (noMax ? "max" : formatarNumero(custoNum)) + "</span>" +
+    "<span class='preco" + (noMax ? " noMax" : "") + "'>" + (noMax ? "max" : formatarNumero(custoNum)) + "</span>" +
     "<div class='barra'><div></div></div>";
   comprar.onclick = aoComprar;
   cartao.appendChild(comprar);
@@ -110,21 +111,15 @@ function desenharLoja() {
   grade.className = "grade g2";
   loja.appendChild(grade);
 
-  // enquanto o idle nao for comprado, aparece este cartao
-  if (!state.idleDesbloqueado) {
-    cartaoUpgrade(grade, "up-desbloqueio", "comprar idle", "desbloqueia a parte da esquerda", CUSTO_IDLE, false, () => {
-      if (state.dinheiro < CUSTO_IDLE) return;
-      state.dinheiro -= CUSTO_IDLE;
-      state.idleDesbloqueado = true;
-      state.idleBase = 1;
-      atualizarIdle();
-      desenharLoja();
-    });
+  // enquanto faltarem fairies, aparece o cartao para comprar a proxima (uma de cada vez, por ordem)
+  const proxima = proximaFairy();
+  if (proxima) {
+    cartaoUpgrade(grade, "up-desbloqueio", "comprar " + proxima.nome, "gera " + formatarNumero(proxima.producao) + " polys/s e muda o tema", proxima.custo, false, () => comprarFairy(proxima));
   }
 
   upgrades.forEach(upgrade => {
     // os upgrades de idle so aparecem depois de comprar o idle
-    if (upgrade.idle && !state.idleDesbloqueado) return;
+    if (upgradeBloqueado(upgrade)) return;
     const noMax = upgrade.max && nivel(upgrade) >= upgrade.max;
     const titulo = upgrade.nome + " (" + nivel(upgrade) + (upgrade.max ? "/" + upgrade.max : "") + ")";
     cartaoUpgrade(grade, "up-" + upgrade.id, titulo, upgrade.desc, custo(upgrade), noMax, () => {
@@ -378,7 +373,8 @@ const cfgPers = {
   classe: "personagemGablingButton", novo: "Novo personagem!", roll: () => rollPers(),
   lista: personagens, desbloqueado: id => estaDesbloqueadoPers(id),
   equipado: id => state.personagemAtual === id, equipar: id => setPersonagemAtual(id),
-  buffs: p => "dano " + p.dano + "<br>ataque " + p.speed / 1000 + "s",
+  // mostra o dano e o intervalo ja com os upgrades de treino
+  buffs: p => "dano " + formatarNumero(danoDoPersonagem(p)) + "<br>ataque " + (intervaloDoPersonagem(p) / 1000).toFixed(2) + "s",
 };
 
 // configuracao dos bangboos para o desenharIndex

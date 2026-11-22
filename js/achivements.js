@@ -101,7 +101,12 @@ const conquistas = [
   { id: "zonaFinal", grupo: "zonas", nome: "Entrar na última zona", premio: 3, check: () => state.zonaAtual === zonas.length - 1 },
 
   // ---- idle ----
-  { id: "idleComprar", grupo: "idle", nome: "Comprar o idle", premio: 1, check: () => state.idleDesbloqueado },
+  { id: "idleComprar", grupo: "idle", nome: "Comprar a Azur (a primeira fairy)", premio: 1, check: () => state.idleDesbloqueado },
+  // comprar cada uma das outras fairies (nomes e ordem em fairies.js), quanto mais cara maior o premio
+  ...FAIRIES.slice(1).map((fairy, i) => ({
+    id: "comprar-" + fairy.id, grupo: "idle", premio: [3, 10, 25][i], nome: "Comprar a " + fairy.nome,
+    check: () => fairyComprada(fairy.id)
+  })),
   ...criarEscaloes("idle", "idleDps", [100, 1000, 10000], "Chegar a {n}/s de idle", () => idlePorSegundo()),
   // o offline so conta ate 8h (limite do progresso offline), por isso esta serie nao e infinita
   ...criarEscaloes("idle", "offline", [1, 4, 8], "Voltar depois de {n}h fora", () => state.stats.maxOffline / 3600),

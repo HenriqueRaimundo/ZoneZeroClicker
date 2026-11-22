@@ -17,8 +17,8 @@
   --texto-suave: #9b9bab;
 
   /* acento (amarelo neon). "sobre-acento" e a cor do texto quando o fundo e o acento */
-  --acento: #e6ff00;
-  --acento-txt: #e6ff00;
+  --acento: #27a4ff;      /* azul = Azur, a primeira fairy (as outras trocam isto, ver data-fairy mais abaixo) */
+  --acento-txt: #27a4ff;
   --sobre-acento: #0a0a0a;
 
   /* moedas e estados */
@@ -48,8 +48,8 @@ html.claro {
   --linha: #b9b9ae;
   --texto: #111111;
   --texto-suave: #5b5b66;
-  --acento: #d6f000;
-  --acento-txt: #4d5c00;
+  --acento: #2aa7ff;
+  --acento-txt: #0b62a8;
   --ouro: #b07800;
   --monos: #0a7fb0;
   --perigo: #d10000;
@@ -60,6 +60,15 @@ html.claro {
   --mitico: #d81f45;
   --secreto: #6f7f00;
 }
+
+/* tema de cada fairy: o atributo data-fairy do <html> (posto pelo fairies.js) troca a cor de destaque do jogo todo
+   azul (Azur) e o normal, em cima. laranja = Ember, vermelho = Crimson, roxo = Umbra */
+html[data-fairy="ember"]   { --acento: #ff8a1f; --acento-txt: #ff8a1f; }
+html[data-fairy="crimson"] { --acento: #ff3355; --acento-txt: #ff3355; }
+html[data-fairy="umbra"]   { --acento: #b36bff; --acento-txt: #b36bff; }
+html.claro[data-fairy="ember"]   { --acento-txt: #a64d00; }
+html.claro[data-fairy="crimson"] { --acento-txt: #b3002a; }
+html.claro[data-fairy="umbra"]   { --acento: #a35bff; --acento-txt: #5b1fb3; }
 
 /* cada elemento com data-raridade fica com a cor dessa raridade em --cr */
 [data-raridade="comum"] { --cr: var(--comum); }
@@ -140,8 +149,8 @@ small { text-transform: none; font-family: var(--fonte-corpo); letter-spacing: 0
 #colIdle .centro { padding-top: 60px; }  /* a fairy fica um pouco mais para baixo */
 #fairy {
   width: 110px; height: 110px; border-radius: 50%; border: 3px solid var(--acento);
-  background: radial-gradient(circle at 35% 30%, rgba(230, 255, 0, .35), transparent 60%), var(--painel-2);
-  box-shadow: 0 0 24px rgba(230, 255, 0, .25);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--acento) 35%, transparent), transparent 60%), var(--painel-2);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--acento) 25%, transparent);
   animation: flutuar 3s ease-in-out infinite;
 }
 @keyframes flutuar { 50% { transform: translateY(-10px); } }
@@ -150,7 +159,7 @@ small { text-transform: none; font-family: var(--fonte-corpo); letter-spacing: 0
 #bloqueio {
   position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.7;
   font-family: var(--fonte); font-size: 18px; letter-spacing: .1em; text-transform: uppercase; color: var(--texto-suave);
-  background: repeating-linear-gradient(45deg, transparent 0 12px, rgba(230, 255, 0, .05) 12px 24px), var(--veu);
+  background: repeating-linear-gradient(45deg, transparent 0 12px, color-mix(in srgb, var(--acento) 6%, transparent) 12px 24px), var(--veu);
 }
 #bloqueio.livre { display: none; }
 
@@ -307,3 +316,42 @@ html.claro #barraVida { background: #f0c9c9; }
   #jogo { grid-template-columns: 1fr; height: auto; }
   .coluna { min-height: 420px; }
 }
+
+/* ---------- botoes das fairies (por cima da fairy) ---------- */
+#fairyBotoes { position: absolute; top: 10px; left: 0; right: 0; z-index: 11; display: flex; justify-content: center; gap: 6px; padding: 0 8px; }
+#fairyBotoes button { flex: 1; max-width: 90px; font-size: 13px; padding: 4px 2px; }
+#listaIdle .total { margin-top: 2px; padding-top: 2px; border-top: 1px solid var(--linha); font-weight: 600; color: var(--texto); }
+
+/* ---------- icones das moedas ---------- */
+.moeda { height: 1.15em; width: auto; margin: 0 .15em; vertical-align: -0.22em; }
+.cabecalho .moedas .moeda { height: 26px; margin: 0 4px 0 0; vertical-align: -6px; }
+/* precos (sempre em polys): o icone vai a seguir ao numero */
+.preco::after, #btnBoss::after, #zonas small::after { content: ""; display: inline-block; width: 1.1em; height: 1.1em; margin-left: .25em; vertical-align: -0.2em; background: url("Assets/poly.png") center / contain no-repeat; }
+.preco.noMax::after { display: none; }
+
+/* ---------- raridade secreta: degradê entre preto e branco (um cinzento metalico que brilha devagar) ---------- */
+:root { --grad-secreto: linear-gradient(135deg, #2e2e2e 0%, #ffffff 50%, #2e2e2e 100%); --secreto: #c8c8c8; }
+html.claro { --grad-secreto: linear-gradient(135deg, #000000 0%, #8a8a8a 50%, #000000 100%); --secreto: #444444; } /* no claro o branco nao se via */
+.cartao3[data-raridade="secreto"] { border-image: var(--grad-secreto) 1; border-width: 3px 1px 1px 1px; }
+.seccao[data-raridade="secreto"] { border-image: var(--grad-secreto) 1; }
+/* o texto usa o degrade como fundo e o brilho "anda" (o degrade acaba na mesma cor em que comeca, por isso repete sem corte) */
+.seccao[data-raridade="secreto"] > span, .cartao3[data-raridade="secreto"] .chance {
+  background: var(--grad-secreto); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: brilho-secreto 4s linear infinite;
+}
+@keyframes brilho-secreto { to { background-position: -250% 0; } }
+@media (prefers-reduced-motion: reduce) { .seccao[data-raridade="secreto"] > span, .cartao3[data-raridade="secreto"] .chance { animation: none; } }
+
+/* ---------- foto de perfil ---------- */
+#botaoPerfil, .avatar-grande { overflow: hidden; }
+#botaoPerfil img, .avatar-grande img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+#gradeAvatares { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; max-height: 150px; overflow-y: auto; margin: 8px 0 4px; }
+.avatar-opcao { padding: 0; aspect-ratio: 1; overflow: hidden; clip-path: none; }
+.avatar-opcao img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.avatar-opcao:hover:not(:disabled) { background: var(--painel-2); border-color: var(--acento); }
+.avatar-opcao.selecionado { outline: 2px solid var(--acento); outline-offset: -2px; }
+#semFoto { width: 100%; margin-bottom: 4px; font-size: 12px; padding: 3px; }
+
+/* ---------- botoes de teste (numa linha propria, em baixo na coluna da direita) ---------- */
+.testes { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--linha); font-size: 12px; color: var(--texto-suave); }
+.testes button { font-size: 12px; padding: 3px 6px; }
