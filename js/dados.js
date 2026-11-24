@@ -4,7 +4,7 @@ const VIDA_BASE = 10;    // vida do 1o inimigo, depois vai 2x, 3x, 4x...
 const CUSTO_BOSS = 0.5;  // boss custa isto vezes o custo da proxima zona
 const PERDA_BOSS = 0.15; // % do dinheiro que se perde se falhar o boss
 const CUSTO_IDLE = 150;  // preco para desbloquear o idle
-const CUSTO_GAMBLE = 10; // premium gasto em cada roll (personagens e bangboos)
+const CUSTO_GAMBLE = 10; // premium gasto em cada roll (personagens e bangboos) (este ja nao é usado, passou para o balanco.js)
 
 // ---------- zonas ----------
 

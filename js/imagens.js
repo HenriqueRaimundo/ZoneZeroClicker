@@ -3,7 +3,7 @@
 
 // ---------- personagens ----------
 // id do personagem (dados.js) -> nome do ficheiro em Assets/Characters (sem o .webp)
-// os que nao estao aqui (draceane, lindvern, eldreda) ficam com o quadrado cinzento
+// os que nao estao aqui (severian, draceane, lindvern, eldreda) ficam com o quadrado cinzento
 const PASTA_PERSONAGENS = "Assets/Characters/";
 const IMAGENS_PERSONAGENS = {
   nekomata: "nekomiyamana", billy: "billykid", ben: "benbigger", corin: "corinwickes", anton: "antonivanov",
@@ -18,7 +18,7 @@ const IMAGENS_PERSONAGENS = {
   pyrois: "pyrois", cissia: "cissia", orphiemagus: "orphiemagnussonandmagus", jufufu: "jufufu", lighter: "lighter", hugo: "hugovlad",
   yixuan: "yixuan", yuzuha: "ukinamiyuzuha", sunna: "sunna", lucia: "luciaelowen", astra: "astrayao", dialyn: "dialyn",
   norma: "normahollowell", nangongyu: "nangongyu", velina: "velinaairgid", claret: "claretflint", trigger: "trigger",
-  yeshunguang: "yeshunguang", phoenix: "phoenixreffaella", miyabi: "hoshimimiyabi", remielle: "remielledan", severian: "severian",
+  yeshunguang: "yeshunguang", phoenix: "phoenixreffaella", miyabi: "hoshimimiyabi", remielle: "remielledan",
 };
 
 // poe o caminho da imagem em cada personagem (o desenharIndex ja usa o campo "img")

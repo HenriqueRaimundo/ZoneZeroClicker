@@ -231,6 +231,11 @@ function chancePorPosicao(lista, item) {
 // 12.3% / 0.012%: mostra mais casas quando a chance e pequena
 const formatarChance = pct => pct.toFixed(pct < 1 ? 3 : 1) + "%";
 
+// conta quantas vezes cada personagem/bangboo saiu no banner (os repetidos tambem contam)
+function contarObtido(chave, item) {
+  state.contagemBanner[chave][item.id] = (state.contagemBanner[chave][item.id] || 0) + 1;
+}
+
 // os rolls devolvem o que saiu (e se ja o tinhas), para a notificacao
 function rollPers() {
   // com o pity ativo so entram os personagens da raridade garantida para cima
@@ -239,6 +244,7 @@ function rollPers() {
   const item = sortearPorPosicao(lista);
   if (!item) return null;
   contarPity("pers", item);
+  contarObtido("pers", item);
   const repetido = estaDesbloqueadoPers(item.id);
   desbloquearPersonagem(item.id);
   return { item, repetido };
@@ -251,6 +257,7 @@ function rollBangboo() {
   const item = sortear(bangboos, tabela);
   if (!item) return null;
   contarPity("bang", item);
+  contarObtido("bang", item);
   const repetido = estaDesbloqueadoBangboo(item.id);
   desbloquearBangboo(item.id);
   return { item, repetido };
@@ -292,16 +299,19 @@ function desenharIndex(cfg) {
   banner.innerHTML = "<h2>Banner</h2><p>Try your luck :)</p>";
   const gamble = document.createElement("button");
   gamble.className = "gamble " + cfg.classe;
-  gamble.textContent = renomear("tentar a sorte (" + CUSTO_GAMBLE + " premium)");
+  // quando ja tens todos, o gamble bloqueia
+  const tudoObtido = cfg.lista.every(item => cfg.desbloqueado(item.id));
+  gamble.textContent = tudoObtido ? "todos obtidos" : renomear("tentar a sorte (" + CUSTO_ROLL + " premium)");
+  gamble.disabled = tudoObtido;
   gamble.onclick = () => {
-    if (state.premium < CUSTO_GAMBLE) {
-      notificar("Sem premium suficiente", "cada roll custa " + CUSTO_GAMBLE + " premium");
+    if (state.premium < CUSTO_ROLL) {
+      notificar("Sem premium suficiente", "cada roll custa " + CUSTO_ROLL + " premium");
       return;
     }
-    state.premium -= CUSTO_GAMBLE;
+    state.premium -= CUSTO_ROLL;
     const r = cfg.roll();
     state.stats.rolls++;                    // contadores das conquistas de gamble
-    state.stats.gastoRolls += CUSTO_GAMBLE;
+    state.stats.gastoRolls += CUSTO_ROLL;
     if (r && r.repetido) state.stats.repetidos++;
     if (r) notificar(r.repetido ? "Repetido" : cfg.novo, r.item.nome + " (" + r.item.raridade + ")");
     desenharIndex(cfg); // redesenha para o novo aparecer a cores
@@ -346,7 +356,8 @@ function desenharIndex(cfg) {
       const imagem = tem && item.img ? "<img src='" + item.img + "' alt=''>" : "<div class='img'></div>";
       b.innerHTML = "<strong class='nome'>" + (tem ? item.nome : "???") + "</strong>" + imagem +
         "<small class='buffs'>" + (tem ? cfg.buffs(item) : "???") + "</small>" +
-        "<small class='chance'>" + formatarChance(cfg.chance(item)) + "</small>"; // chance de sair no gamble
+        "<small class='chance'>" + formatarChance(cfg.chance(item)) + "</small>" + // chance de sair no gamble
+        (tem ? "<small class='vezes'>banner: x" + (state.contagemBanner[cfg.filtro][item.id] || 0) + "</small>" : ""); // quantas vezes ja saiu
       b.onclick = () => {
         cfg.equipar(item.id);
         idleDamageEnemies(); // reinicia o ataque automatico com os valores novos

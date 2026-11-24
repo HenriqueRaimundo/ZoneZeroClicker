@@ -36,6 +36,9 @@ const estadoInicial = () => ({
   bangboosEquipados: [], slotsBangboo: 1,
 
   // pity: rolls seguidos sem sair algo bom, por banner (ver PITY no interface.js)
+  // quantas vezes cada personagem / bangboo saiu no banner (id -> vezes)
+  contagemBanner: { pers: {}, bang: {} },
+
   // um contador por raridade (a partir do lendario), cada um conta os rolls sem sair essa raridade ou melhor
   pity: { pers: { lendario: 0, mitico: 0, secreto: 0 }, bang: { lendario: 0 } },
 
@@ -92,6 +95,7 @@ function carregar() {
     state.pity[chave] = { ...estadoInicial().pity[chave], ...state.pity[chave] };
   });
   state.fairies = { ...estadoInicial().fairies, ...state.fairies };
+  state.contagemBanner = { pers: {}, bang: {}, ...state.contagemBanner };
   if (!FAIRIES.some(f => f.id === state.temaFairy)) state.temaFairy = "azur";
 
   // progresso offline: 50% do idle, maximo 8h

@@ -355,3 +355,6 @@ html.claro { --grad-secreto: linear-gradient(135deg, #000000 0%, #8a8a8a 50%, #0
 /* ---------- botoes de teste (numa linha propria, em baixo na coluna da direita) ---------- */
 .testes { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--linha); font-size: 12px; color: var(--texto-suave); }
 .testes button { font-size: 12px; padding: 3px 6px; }
+
+/* quantas vezes o personagem/bangboo ja saiu no banner */
+.cartao3 .vezes { font-size: 11px; color: var(--acento-txt); }

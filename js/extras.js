@@ -107,7 +107,7 @@ function blocoSlotsBangboo(container) {
 
 // ================= prestigio =================
 
-const PRESTIGIO_META = 1000000;   // polys ganhos nesta run para poder fazer prestigio (a meta elevada)
+const PRESTIGIO_META = 50000000000; // 50 mil milhoes de polys ganhos nesta run (a meta elevada, ao fim de ~8h numa boa run)
 const PRESTIGIO_BONUS = 0.1;      // cada estrela da +10% de dano, polys e idle
 
 const multPrestigio = () => 1 + state.prestigio.estrelas * PRESTIGIO_BONUS;
@@ -123,7 +123,7 @@ function fazerPrestigio() {
 
   const novo = estadoInicial();
   const manter = ["premium", "personagemAtual", "personagensDesbloqueados", "bangbooAtual", "bangboosDesbloqueados",
-                  "bangboosEquipados", "slotsBangboo", "conquistas", "stats", "pity", "opcoes", "perfil"];
+                  "bangboosEquipados", "slotsBangboo", "conquistas", "stats", "pity", "contagemBanner", "opcoes", "perfil"];
   manter.forEach(chave => novo[chave] = state[chave]);
 
   novo.prestigio = { estrelas: state.prestigio.estrelas + ganho, vezes: state.prestigio.vezes + 1 };

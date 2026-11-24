@@ -5,28 +5,28 @@
 // fase do jogo: azul = inicio, laranja = meio, vermelha = meio-fim, roxa = fim do jogo
 // producao = polys por segundo que ela da logo ao ser comprada (os upgrades aumentam isto)
 const FAIRIES = [
-  { id: "azur",    nome: "Azur",    custo: CUSTO_IDLE,  producao: 1 },
-  { id: "ember",   nome: "Ember",   custo: 25000,       producao: 40 },
-  { id: "crimson", nome: "Crimson", custo: 5000000,     producao: 1500 },
-  { id: "umbra",   nome: "Umbra",   custo: 2000000000,  producao: 100000 },
+  { id: "azur",    nome: "Azur",    custo: CUSTO_IDLE,    producao: 1 },
+  { id: "ember",   nome: "Ember",   custo: 70000,         producao: 80 },
+  { id: "crimson", nome: "Crimson", custo: 100000000,     producao: 60000 },
+  { id: "umbra",   nome: "Umbra",   custo: 300000000000,  producao: 90000000 },
 ];
 
 // upgrades proprios de cada fairy (so aparecem depois de a comprar). "fairy" diz a que fairy pertencem
 // os da Azur continuam no dados.js (idle1 e idleMult) e as outras tem tambem bonus fora do idle
 const upgradesFairies = [
   // Ember (meio do jogo): mais producao e um bonus para os cliques
-  { id: "emberBase",   fairy: "ember",   nome: "Ember: brasas",  desc: "+40 polys/s",                     base: 20000,   cresc: 1.18, efeito: e => e.fairies.ember.base += 40 },
-  { id: "emberMult",   fairy: "ember",   nome: "Ember: chama",   desc: "+25% da Ember",                   base: 150000,  cresc: 1.5,  efeito: e => e.fairies.ember.mult += 0.25 },
-  { id: "emberCalor",  fairy: "ember",   nome: "Ember: calor",   desc: "+10% de dano e polys por clique", base: 500000,  cresc: 1.6,  max: 20, efeito: e => e.multClique += 0.1 },
+  { id: "emberBase",   fairy: "ember",   nome: "Ember: brasas",  desc: "+75 polys/s",                     base: 55000,   cresc: 1.38, efeito: e => e.fairies.ember.base += 75 },
+  { id: "emberMult",   fairy: "ember",   nome: "Ember: chama",   desc: "+25% da Ember",                   base: 4e5,     cresc: 1.7,  efeito: e => e.fairies.ember.mult += 0.25 },
+  { id: "emberCalor",  fairy: "ember",   nome: "Ember: calor",   desc: "+10% de dano e polys por clique", base: 1.4e6,   cresc: 1.8,  max: 20, efeito: e => e.multClique += 0.1 },
   // Crimson (meio-fim do jogo): ligada aos bosses
-  { id: "crimsonBase", fairy: "crimson", nome: "Crimson: rubis", desc: "+1.5K polys/s",                   base: 4e6,     cresc: 1.17, efeito: e => e.fairies.crimson.base += 1500 },
-  { id: "crimsonMult", fairy: "crimson", nome: "Crimson: brilho", desc: "+30% da Crimson",                base: 3e7,     cresc: 1.55, efeito: e => e.fairies.crimson.mult += 0.3 },
-  { id: "crimsonCaca", fairy: "crimson", nome: "Crimson: caça",  desc: "+5 segundos no boss",             base: 1e7,     cresc: 1.7,  max: 10, efeito: e => e.tempoBoss += 5 },
-  { id: "crimsonSorte", fairy: "crimson", nome: "Crimson: sorte", desc: "+1% de drop de premium",         base: 5e7,     cresc: 2,    max: 10, efeito: e => e.dropPremium += 0.01 },
+  { id: "crimsonBase", fairy: "crimson", nome: "Crimson: rubis", desc: "+60K polys/s",                    base: 9e7,     cresc: 1.37, efeito: e => e.fairies.crimson.base += 60000 },
+  { id: "crimsonMult", fairy: "crimson", nome: "Crimson: brilho", desc: "+30% da Crimson",                base: 6.5e8,   cresc: 1.75, efeito: e => e.fairies.crimson.mult += 0.3 },
+  { id: "crimsonCaca", fairy: "crimson", nome: "Crimson: caça",  desc: "+5 segundos no boss",             base: 2.1e8,   cresc: 1.9,  max: 10, efeito: e => e.tempoBoss += 5 },
+  { id: "crimsonSorte", fairy: "crimson", nome: "Crimson: sorte", desc: "+1% de drop de premium",         base: 1.1e9,   cresc: 2.2,  max: 10, efeito: e => e.dropPremium += 0.01 },
   // Umbra (fim do jogo): numeros enormes
-  { id: "umbraBase",   fairy: "umbra",   nome: "Umbra: vazio",   desc: "+100K polys/s",                   base: 1.5e9,   cresc: 1.16, efeito: e => e.fairies.umbra.base += 100000 },
-  { id: "umbraMult",   fairy: "umbra",   nome: "Umbra: eclipse", desc: "+40% da Umbra",                   base: 1.5e10,  cresc: 1.6,  efeito: e => e.fairies.umbra.mult += 0.4 },
-  { id: "umbraSombra", fairy: "umbra",   nome: "Umbra: sombra",  desc: "+50% de dano e polys por clique", base: 5e9,     cresc: 1.8,  max: 15, efeito: e => e.multClique += 0.5 },
+  { id: "umbraBase",   fairy: "umbra",   nome: "Umbra: vazio",   desc: "+90M polys/s",                    base: 2.5e11,  cresc: 1.36, efeito: e => e.fairies.umbra.base += 90000000 },
+  { id: "umbraMult",   fairy: "umbra",   nome: "Umbra: eclipse", desc: "+40% da Umbra",                   base: 2.5e12,  cresc: 1.8,  efeito: e => e.fairies.umbra.mult += 0.4 },
+  { id: "umbraSombra", fairy: "umbra",   nome: "Umbra: sombra",  desc: "+50% de dano e polys por clique", base: 8e11,    cresc: 2.0,  max: 15, efeito: e => e.multClique += 0.5 },
 ];
 upgrades.push(...upgradesFairies); // entram na mesma lista, por isso a loja, o "max" e as conquistas funcionam sem mudar mais nada
 
