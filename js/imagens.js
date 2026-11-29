@@ -27,6 +27,25 @@ personagens.forEach(personagem => {
   if (ficheiro) personagem.img = PASTA_PERSONAGENS + ficheiro + ".webp";
 });
 
+// ---------- bangboos ----------
+// id do bangboo (dados.js) -> nome do ficheiro em Assets/Bangboos (sem o .png)
+const PASTA_BANGBOOS = "Assets/Bangboos/";
+const IMAGENS_BANGBOOS = {
+  devilboo: "Devilboo", boollseye: "Boollseye", cryboo: "Cryboo", sumoboo: "Sumoboo", bagboo: "Bagboo", luckyboo: "Luckyboo", overtimeboo: "Overtimeboo",
+  knightboo: "Knightboo", booressure: "Booressure", electroboo: "Electroboo", avocaboo: "Avocaboo", paperboo: "Paperboo", exploreboo: "Exploreboo",
+  penguinboo: "Penguinboo", magnetiboo: "Magnetiboo", excaliboo: "Excaliboo",
+  rocketboo: "Rocketboo", bangvolver: "Bangvolver", baddieboo: "Baddieboo", brawlerboo: "Brawlerboo", bildnboolok: "BildN.Boolok", sprout: "Sprout", booltergeist: "Booltergeist",
+  amillion: "Amillion", butler: "Butler", safety: "Safety", sharkboo: "Sharkboo", plugboo: "Plugboo", resonaboo: "Resonaboo", officercui: "OfficerCui",
+  redmoccus: "RedMoccus", agentgulliver: "AgentGulliver", snap: "Snap", robin: "Robin", belion: "Belion", missesme: "MissEsme", mercury: "Mercury",
+  birkblick: "Birkblick", biggestfan: "BiggestFan", ultrajake: "UltraJake", ariel: "Ariel",
+};
+
+// poe o caminho da imagem em cada bangboo (igual aos personagens, o desenharIndex ja usa o campo "img")
+bangboos.forEach(bangboo => {
+  const ficheiro = IMAGENS_BANGBOOS[bangboo.id];
+  if (ficheiro) bangboo.img = PASTA_BANGBOOS + ficheiro + ".png";
+});
+
 // ---------- icones das moedas ----------
 // a seguir a cada palavra "polys" ou "monos" que aparece no ecra e posta a imagem da moeda
 // (funciona em qualquer texto, mesmo nos que o jogo reescreve a toda a hora, porque fica a observar a pagina)
